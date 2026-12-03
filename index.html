@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="sakura" data-bubble-style="rococo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7dce6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>法恩 · 专属陪伴 2.0</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 隐藏的全局文件选择器 -->
+  <input type="file" id="splash-media-upload" accept="image/*,video/*" class="hidden" onchange="handleSplashMediaUpload(event)" />
+  <input type="file" id="default-bg-upload" accept="image/*" class="hidden" onchange="handleDefaultBgUpload(event)" />
+  <input type="file" id="char-avatar-upload" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'char')" />
+  <input type="file" id="user-avatar-upload" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'user')" />
+  <input type="file" id="phone-wall-upload" accept="image/*" class="hidden" onchange="handlePhoneWallUpload(event)" />
+  <input type="file" id="moments-cover-upload" accept="image/*" class="hidden" onchange="handleMomentsCoverUpload(event)" />
+  <input type="file" id="mood-multi-upload" accept="image/*" multiple class="hidden" onchange="handleMoodMultiUpload(event)" />
+  <input type="file" id="custom-sticker-upload" accept="image/*" class="hidden" onchange="handleCustomStickerUpload(event)" />
+  <input type="file" id="chat-photo-upload" accept="image/*" class="hidden" onchange="handleChatPhotoUpload(event)" />
+  <input type="file" id="moment-img-upload" accept="image/*" multiple class="hidden" onchange="handleMomentImgUpload(event)" />
+  <input type="file" id="bgm-audio-upload" accept="audio/*" class="hidden" onchange="handleLocalBgmUpload(event)" />
+  <input type="file" id="backup-import-input" accept=".json" class="hidden" onchange="handleImportBackup(event)" />
+
+  <div id="app-shell">
+    <!-- 底层背景与差分立绘层 -->
+    <div id="bg-layer" class="breathing">
+      <div id="mood-filter"></div>
+    </div>
+
+    <!-- 洛可可香槟金拱窗边框（可在外观DIY开关） -->
+    <svg id="arch-overlay" viewBox="0 0 400 840" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="champagneGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f2c4d4" />
+          <stop offset="50%" stop-color="#d9ab7c" />
+          <stop offset="100%" stop-color="#edb9cb" />
+        </linearGradient>
+      </defs>
+      <path d="M0,0 L400,0 L400,840 L0,840 Z M22,82 Q200,8 378,82 L378,776 Q200,832 22,776 Z" fill="rgba(255,250,252,0.42)" fill-rule="evenodd" />
+      <path d="M18,80 Q200,4 382,80 L382,778 Q200,836 18,778 Z" fill="none" stroke="url(#champagneGold)" stroke-width="1.5" />
+      <path d="M24,86 Q200,14 376,86 L376,772 Q200,826 24,772 Z" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1" stroke-dasharray="4 4" />
+      <circle cx="200" cy="18" r="3" fill="#e294ad" />
+    </svg>
+
+    <!-- 飘落粒子层（樱花/星光/雪花/关闭） -->
+    <div id="particle-layer"></div>
+
+    <!-- 深夜护眼柔光遮罩 -->
+    <div id="eye-care-overlay" class="hidden"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 纯净全屏开屏层（支持图片 & 视频 · 已移除突兀的上传按钮，统一收进配置）     -->
+    <!-- ===================================================================== -->
+    <div id="splash-screen">
+      <video id="splash-video" class="hidden" playsinline muted onended="finishSplashScreen()"></video>
+      <img id="splash-image" class="hidden" alt="开屏画面" />
+      <div id="splash-fallback"></div>
+      <div class="splash-scrim" id="splash-scrim"></div>
+
+      <div class="splash-top">
+        <button id="splash-mute-btn" class="splash-pill-btn hidden" onclick="toggleSplashMute()">🔇 静音</button>
+        <span style="flex:1"></span>
+        <button class="splash-pill-btn" onclick="finishSplashScreen()">
+          跳过 <span id="splash-countdown" style="color:#f9cadb;font-weight:600">4s</span>
+        </button>
+      </div>
+
+      <div class="splash-bottom" id="splash-text-block">
+        <div class="splash-eyebrow">EXCLUSIVE COMPANION</div>
+        <h1 class="splash-title"><span class="char-name-display">法恩</span> · 朝暮相伴</h1>
+        <p class="splash-quote">“醒来第一眼，依然想先看看你。”</p>
+        <button class="splash-enter-btn" onclick="finishSplashScreen()">立即进入 ♡</button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 视图 1：微信级对话界面 (💬 聊天)                                         -->
+    <!-- ===================================================================== -->
+    <section id="view-chat" class="main-view">
+      <div class="chat-vignette"></div>
+
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button class="icon-btn" onclick="switchMainView('phone')" title="翻他的小手机">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          </button>
+
+          <button class="char-pill" onclick="openCharCenter()">
+            <div class="avatar-circle char-avatar-el" id="chat-avatar">
+              <span class="char-avatar-letter">法</span>
+              <span class="avatar-dot"></span>
+            </div>
+            <div class="char-pill-meta">
+              <div class="char-pill-name-row">
+                <span class="char-pill-name char-name-display truncate">法恩</span>
+                <span id="chat-len-pill" class="char-len-tag">中·自动</span>
+              </div>
+              <span id="status-text" class="char-status truncate">点击头像进角色中心</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="chat-header-right">
+          <button class="icon-btn" onclick="toggleHistoryBar()" title="搜索记录">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button class="icon-btn" onclick="startVoiceCall()" title="语音通话">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="toggleHiddenMoodBar()" title="差分立绘情绪">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="switchMainView('config')" title="系统与DIY配置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 折叠搜索栏 -->
+      <div id="history-bar" class="floating-subbar hidden">
+        <span>🔍</span>
+        <input id="history-search-input" type="text" oninput="filterChatHistory(this.value)" placeholder="搜索聊天记录关键词..." style="flex:1;border:none;background:transparent;font-size:12px;outline:none" />
+        <span id="search-count" style="color:var(--accent-strong);font-size:10px"></span>
+        <button onclick="toggleHistoryBar()" style="cursor:pointer;color:var(--text-muted)">✕</button>
+      </div>
+
+      <!-- 折叠差分情绪条（动态渲染全部 8+ 个自定义情绪） -->
+      <div id="hidden-mood-bar" class="floating-subbar hidden">
+        <span style="color:var(--accent-strong);font-weight:700;flex-shrink:0">立绘:</span>
+        <div id="mood-bar-chips" class="mood-chips-scroll no-scrollbar"></div>
+      </div>
+
+      <!-- 上方立绘留白区 -->
+      <div class="portrait-spacer">
+        <span class="hint-pill">💡 双击他的气泡听心跳心声 · 长按气泡唤菜单</span>
+      </div>
+
+      <!-- 消息流 + 输入区 -->
+      <div class="chat-bottom-area">
+        <div id="chat-container" class="no-scrollbar"></div>
+
+        <!-- 待发附件（表情包 / 识图照片）预览条 -->
+        <div id="pending-attach-bar" class="hidden no-scrollbar">
+          <span style="font-size:10.5px;color:var(--accent-strong);flex-shrink:0">附带:</span>
+          <div id="pending-attach-items" style="display:flex;align-items:center;gap:6px"></div>
+        </div>
+
+        <form class="chat-input-form" onsubmit="handleUserSend(event)">
+          <button type="button" class="icon-btn" style="width:32px;height:32px" onclick="toggleInputDrawer('plus')" title="更多工具">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <input id="user-input" type="text" placeholder="发消息给法恩（可连发）..." autocomplete="off" />
+          <button type="button" class="icon-btn" style="width:32px;height:32px;border:none;background:transparent" onclick="toggleInputDrawer('emoji')" title="表情包">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+          <button type="submit" class="send-btn" title="发送">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+
+        <!-- 加号工具抽屉 -->
+        <div id="plus-drawer" class="input-drawer hidden">
+          <div class="plus-grid">
+            <button class="plus-item" onclick="document.getElementById('chat-photo-upload').click();closeInputDrawers()">
+              <div class="plus-icon-box" style="background:#fff0f5">🖼️</div>
+              <span>发照片</span>
+            </button>
+            <button class="plus-item" onclick="openPlusTool('diary')">
+              <div class="plus-icon-box" style="background:#fdf4e7">📖</div>
+              <span>法恩日记</span>
+            </button>
+            <button class="plus-item" onclick="openPlusTool('myprofile')">
+              <div class="plus-icon-box" style="background:#f3f0fc">💌</div>
+              <span>我的档案</span>
+            </button>
+            <button class="plus-item" onclick="openPlusTool('calendar')">
+              <div class="plus-icon-box" style="background:#edf7f2">📅</div>
+              <span>专属日历</span>
+            </button>
+            <button class="plus-item" onclick="openPlusTool('polaroid')">
+              <div class="plus-icon-box" style="background:#eef6fc">📷</div>
+              <span>拍立得</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 表情包抽屉 -->
+        <div id="emoji-drawer" class="input-drawer hidden">
+          <div class="row-between" style="padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--border-soft);font-size:11.5px">
+            <div style="display:flex;gap:12px">
+              <button id="etab-emoji" onclick="switchEmojiTab('emoji')" style="font-weight:700;color:var(--accent-strong);cursor:pointer">😊 默认 Emoji</button>
+              <button id="etab-custom" onclick="switchEmojiTab('custom')" style="color:var(--text-sub);cursor:pointer">🐾 我的表情包</button>
+            </div>
+            <button onclick="closeInputDrawers()" style="color:var(--text-muted);cursor:pointer">✕</button>
+          </div>
+          <div id="epanel-emoji" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:21px"></div>
+          <div id="epanel-custom" class="hidden">
+            <div id="custom-stickers-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:130px;overflow-y:auto" class="no-scrollbar"></div>
+            <p style="margin:8px 0 0;font-size:10px;color:var(--text-muted)">点击表情包可与文字一起发送；长按自定义图可删除</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 视图 2：趣味升级「法恩的小手机 OS」(📱 含锁屏 + 3偷窥App + 6实用App)     -->
+    <!-- ===================================================================== -->
+    <section id="view-phone" class="main-view hidden">
+      <div class="mini-phone-shell" id="mini-phone-shell">
+        <div class="mini-phone-statusbar">
+          <span id="mini-phone-clock">09:08</span>
+          <div class="mini-island"><span class="mini-island-dot"></span></div>
+          <span>Faen 5G <span style="color:var(--accent-strong)" id="mini-love-battery">♥ 99%</span></span>
+        </div>
+
+        <!-- 小手机趣味锁屏 -->
+        <div id="mini-phone-lockscreen">
+          <div>
+            <div class="lock-time" id="lock-clock">09:08</div>
+            <div class="lock-date" id="lock-date">12月3日 星期三 · 仅你可解锁</div>
+          </div>
+          <div class="lock-notif-card">
+            <div style="font-size:10px;opacity:0.85;margin-bottom:4px">🔒 <span class="char-name-display">法恩</span>的锁屏备忘</div>
+            <div class="font-hand" style="font-size:15px" id="lock-quote">“密码是你，指纹也是你，不用偷偷翻，直接看就好。”</div>
+          </div>
+          <button class="unlock-btn" onclick="unlockMiniPhone()">✨ 轻点解锁他的手机</button>
+        </div>
+
+        <!-- 小手机主桌面 -->
+        <div id="mini-phone-home" class="no-scrollbar">
+          <!-- 顶部 2 个动态小组件 -->
+          <div class="widget-grid">
+            <div class="widget-card" style="cursor:pointer" onclick="openPlusTool('polaroid')">
+              <div style="height:56px;border-radius:13px;background:linear-gradient(135deg,#fbdde8,#fff1e4,#e3effc);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9c4f69">
+                <span style="font-size:17px">📸</span>
+                <span class="font-serif" style="font-size:10px">心动拍立得</span>
+              </div>
+              <div class="font-serif truncate" id="widget-polaroid-quote" style="font-size:10.5px;margin-top:6px;color:var(--text-main)">“听听我此刻的心跳”</div>
+            </div>
+
+            <div class="widget-card" style="display:flex;flex-direction:column;justify-content:space-between">
+              <div class="row-between">
+                <span style="font-size:10px;font-weight:700;color:var(--accent-strong)">✦ 此刻心情</span>
+                <span style="font-size:10px;color:#d65a81" class="animate-heartbeat">♥ <span id="widget-bpm">104</span></span>
+              </div>
+              <p id="phone-widget-mood" class="font-hand" style="margin:4px 0;font-size:13px;line-height:1.35">“正在等某只小猫发消息过来。”</p>
+              <span id="phone-period-badge" style="font-size:9.5px;padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);align-self:flex-start">日常模式</span>
+            </div>
+          </div>
+
+          <!-- 3x3 彩色精致 App 阵列（朋友圈 + 3偷窥 + 5实用） -->
+          <div class="app-icon-grid">
+            <button class="mini-app-icon-btn" onclick="openMiniApp('moments')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#f0789c,#f7b2c7)">
+                🌸<span class="badge-dot" id="moments-badge">2</span>
+              </div>
+              <span class="mini-app-label">私密朋友圈</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('drafts')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#e88d67,#f5bf93)">
+                💌<span class="badge-dot" id="drafts-badge">2</span>
+              </div>
+              <span class="mini-app-label">未发草稿箱</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('searchlog')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#6699e0,#9dc4f5)">🔍</div>
+              <span class="mini-app-label">他的搜索记录</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('bag')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#eb7588,#f7a8b5)">🛍️</div>
+              <span class="mini-app-label">秘密购物袋</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('eat')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#e5a25d,#f5cb96)">🥗</div>
+              <span class="mini-app-label">今天吃什么</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('health')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#dc6888,#f29bb4)">🩸</div>
+              <span class="mini-app-label">生理期作息</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('inspo')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#997fd6,#c5b1f0)">🃏</div>
+              <span class="mini-app-label">写文灵感盒</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('music')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#5e9bd4,#9ac7f0)">🎧</div>
+              <span class="mini-app-label">随身听BGM</span>
+            </button>
+
+            <button class="mini-app-icon-btn" onclick="openMiniApp('notes')">
+              <div class="mini-app-badge-box" style="background:linear-gradient(135deg,#5bb897,#94d9bf)">📌</div>
+              <span class="mini-app-label">碎碎念便签</span>
+            </button>
+          </div>
+
+          <!-- 小手机底部 Dock（支持换小手机壁纸 & 锁屏） -->
+          <div class="mini-dock">
+            <button onclick="switchMainView('chat')">💬 回聊天</button>
+            <button onclick="document.getElementById('phone-wall-upload').click()">🖼️ 换壁纸</button>
+            <button onclick="lockMiniPhone()">🔒 锁屏</button>
+          </div>
+        </div>
+
+        <!-- 小手机内部 App 容器 -->
+        <div id="mini-app-container" class="hidden">
+          <div class="mini-app-topbar">
+            <button onclick="backToPhoneHome()" style="color:var(--accent-strong);font-size:11.5px;font-weight:600;cursor:pointer">‹ 桌面</button>
+            <span id="mini-app-title" class="font-serif" style="font-weight:700;font-size:13px">私密朋友圈</span>
+            <span style="width:36px"></span>
+          </div>
+
+          <div class="mini-app-body no-scrollbar">
+            <!-- App 1：精致私密朋友圈 -->
+            <div id="mapp-moments" class="mini-app-panel stack-sm">
+              <div class="moment-cover" id="moments-cover-el">
+                <div class="row-between">
+                  <span style="font-size:10px;background:rgba(0,0,0,0.28);padding:2px 8px;border-radius:999px">仅你和崽们可见 ♡</span>
+                  <button onclick="document.getElementById('moments-cover-upload').click()" style="font-size:10px;background:rgba(0,0,0,0.32);color:#fff;padding:3px 9px;border-radius:999px;cursor:pointer">换封面</button>
+                </div>
+                <div class="row-between" style="align-items:flex-end">
+                  <div>
+                    <div class="font-serif" style="font-size:15px;font-weight:700"><span class="char-name-display">法恩</span>的朋友圈</div>
+                    <div id="moments-signature" style="font-size:10.5px;opacity:0.92">个性签名：窗外有风，眼里有你。</div>
+                  </div>
+                  <div class="avatar-circle char-avatar-el" style="width:42px;height:42px;border-radius:12px"><span class="char-avatar-letter">法</span></div>
+                </div>
+              </div>
+
+              <!-- 筛选 + 触发按钮 -->
+              <div class="row-between" style="gap:6px">
+                <select id="moments-date-filter" onchange="renderMoments()" class="field-select" style="width:auto;padding:5px 8px;font-size:11px">
+                  <option value="all">📅 全部时间</option>
+                </select>
+                <div style="display:flex;gap:5px">
+                  <button onclick="triggerFaenMoment()" class="btn-soft" style="padding:5px 9px;font-size:10.5px">✨ 法恩发圈</button>
+                  <button onclick="triggerNpcMoment()" class="btn-ghost" style="padding:5px 9px;font-size:10.5px">🐾 崽随机发</button>
+                </div>
+              </div>
+
+              <!-- NPC 好友管理 -->
+              <div class="card-soft stack-xs">
+                <div class="row-between" style="font-size:11px">
+                  <span style="font-weight:700;color:var(--accent-strong)">🐾 朋友圈好友（你的崽）</span>
+                  <span id="npc-count-badge" style="color:var(--text-muted)">2 位</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px">
+                  <input id="npc-name-input" class="field-input" placeholder="名字" style="padding:6px 8px;font-size:11px" />
+                  <input id="npc-rel-input" class="field-input" placeholder="关系/性格" style="padding:6px 8px;font-size:11px" />
+                  <button onclick="addCustomNpc()" class="btn-primary" style="padding:6px 10px;font-size:11px">+入圈</button>
+                </div>
+                <div id="npc-tags-box" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+              </div>
+
+              <!-- 发布动态 -->
+              <div class="card stack-xs">
+                <textarea id="moment-input" rows="2" class="field-textarea" placeholder="分享此刻给法恩和崽们看..."></textarea>
+                <input id="moment-loc-input" class="field-input" placeholder="📍 添加定位标签（可选，如：窗边 · 喝奶茶）" style="padding:5px 8px;font-size:11px" />
+                <div id="moment-img-preview" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+                <div style="display:flex;gap:6px">
+                  <button onclick="document.getElementById('moment-img-upload').click()" class="btn-soft" style="padding:6px 10px;font-size:11px">🖼️ 配图</button>
+                  <button onclick="publishMoment()" class="btn-primary" style="flex:1;padding:6px 10px;font-size:11.5px">发布动态</button>
+                </div>
+              </div>
+
+              <!-- 动态流 -->
+              <div id="moments-feed" class="stack-sm"></div>
+            </div>
+
+            <!-- App 2：💌 未发出的草稿箱（偷窥） -->
+            <div id="mapp-drafts" class="mini-app-panel hidden stack-sm">
+              <div class="card-soft row-between">
+                <div>
+                  <div style="font-weight:700;color:var(--accent-strong)">💌 写了又删的草稿</div>
+                  <div style="font-size:10px;color:var(--text-sub)">他没好意思直接发给你的小心思</div>
+                </div>
+                <button onclick="refreshSecretApp('drafts')" class="btn-primary" style="padding:6px 10px;font-size:10.5px">✨ 偷看新草稿</button>
+              </div>
+              <div id="drafts-list" class="stack-sm"></div>
+            </div>
+
+            <!-- App 3：🔍 他的搜索记录（偷窥） -->
+            <div id="mapp-searchlog" class="mini-app-panel hidden stack-sm">
+              <div class="card-soft row-between">
+                <div>
+                  <div style="font-weight:700;color:var(--accent-strong)">🔍 浏览器最近搜索</div>
+                  <div style="font-size:10px;color:var(--text-sub)">高冷人设崩塌现场</div>
+                </div>
+                <button onclick="refreshSecretApp('searchlog')" class="btn-primary" style="padding:6px 10px;font-size:10.5px">✨ 刷新记录</button>
+              </div>
+              <div id="searchlog-list" class="stack-xs"></div>
+            </div>
+
+            <!-- App 4：🛍️ 秘密购物袋（偷窥） -->
+            <div id="mapp-bag" class="mini-app-panel hidden stack-sm">
+              <div class="card-soft row-between">
+                <div>
+                  <div style="font-weight:700;color:var(--accent-strong)">🛍️ 偷偷加购的清单</div>
+                  <div style="font-size:10px;color:var(--text-sub)">准备挑个日子送你的小惊喜</div>
+                </div>
+                <button onclick="refreshSecretApp('bag')" class="btn-primary" style="padding:6px 10px;font-size:10.5px">✨ 看看新加购</button>
+              </div>
+              <div id="bag-list" class="stack-sm"></div>
+            </div>
+
+            <!-- App 5：🥗 今天吃什么 -->
+            <div id="mapp-eat" class="mini-app-panel hidden stack-sm">
+              <div class="card-soft" style="text-align:center;padding:16px">
+                <div class="font-serif" style="font-weight:700;color:var(--accent-strong);margin-bottom:10px">🥗 专治选择困难 · 法恩替你拍板</div>
+                <div style="padding:18px 12px;border-radius:16px;background:var(--bg-card);border:1px solid var(--border);margin-bottom:12px">
+                  <div id="eat-dish-name" class="font-serif" style="font-size:18px;font-weight:700">点下方盲盒抽签 ✨</div>
+                  <p id="eat-faen-note" style="font-size:11px;color:var(--text-sub);margin:6px 0 0">会自动联动你的生理期关怀状态</p>
+                </div>
+                <button onclick="spinWhatToEat()" class="btn-primary" style="width:100%">🎲 让法恩帮我选！</button>
+              </div>
+              <div class="card stack-xs">
+                <div style="font-weight:700;font-size:11.5px">➕ 添加我的心愿菜单</div>
+                <div style="display:flex;gap:6px">
+                  <input id="custom-dish-input" class="field-input" placeholder="如：寿喜锅 / 芝士焗饭" />
+                  <button onclick="addCustomDish()" class="btn-soft">添加</button>
+                </div>
+                <div id="custom-dish-tags" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+              </div>
+            </div>
+
+            <!-- App 6：🩸 生理期 & 作息 -->
+            <div id="mapp-health" class="mini-app-panel hidden stack-sm">
+              <div class="card-soft row-between">
+                <div>
+                  <div style="font-weight:700;color:var(--accent-strong)">🩸 当前处于生理期</div>
+                  <div style="font-size:10px;color:var(--text-sub)">开启后法恩自动切温柔关怀，且联动饮食推荐</div>
+                </div>
+                <input id="period-toggle" type="checkbox" onchange="togglePeriodMode(this.checked)" style="width:20px;height:20px;accent-color:var(--accent);cursor:pointer" />
+              </div>
+              <div class="card stack-xs">
+                <div style="font-weight:700">📅 上次经期开始日（用于推算提醒）</div>
+                <input id="period-start-date" type="date" onchange="savePeriodDate(this.value)" class="field-input" />
+                <div id="period-cycle-tip" style="font-size:11px;color:var(--text-sub)">记录后法恩会提前两天提醒你少喝冰饮。</div>
+              </div>
+              <div class="card stack-xs">
+                <div style="font-weight:700">🌙 昨晚几点睡的？</div>
+                <div style="display:flex;gap:6px">
+                  <input id="sleep-time-input" type="time" value="00:30" class="field-input" style="flex:1" />
+                  <button onclick="logSleepRecord()" class="btn-primary">打卡</button>
+                </div>
+                <div id="sleep-log-reply" class="card-soft" style="padding:9px;font-size:11px;color:var(--text-sub)">法恩同步中：记得早点睡，别再熬到凌晨啦。</div>
+              </div>
+            </div>
+
+            <!-- App 7：🃏 写文灵感卡片盒 -->
+            <div id="mapp-inspo" class="mini-app-panel hidden stack-sm">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button onclick="filterInspoCat('all', this)" class="tab-pill active" style="padding:4px 10px;font-size:10.5px">全部</button>
+                <button onclick="filterInspoCat('人设细节', this)" class="tab-pill" style="padding:4px 10px;font-size:10.5px">人设细节</button>
+                <button onclick="filterInspoCat('苏感台词', this)" class="tab-pill" style="padding:4px 10px;font-size:10.5px">苏感台词</button>
+                <button onclick="filterInspoCat('名场面', this)" class="tab-pill" style="padding:4px 10px;font-size:10.5px">名场面</button>
+              </div>
+              <div class="card-soft stack-xs">
+                <div style="display:flex;gap:5px">
+                  <select id="inspo-cat-select" class="field-select" style="width:auto;padding:6px">
+                    <option>人设细节</option><option>苏感台词</option><option>名场面</option>
+                  </select>
+                  <input id="inspo-text-input" class="field-input" placeholder="记一条写文脑洞..." />
+                  <button onclick="addInspoCard()" class="btn-primary" style="padding:6px 10px">+记</button>
+                </div>
+                <button onclick="askFaenInspo()" class="btn-ghost" style="width:100%;font-size:11px">💡 卡文了？问问法恩建议（独立上下文，不占主线记忆）</button>
+              </div>
+              <div id="inspo-cards-list" class="stack-xs"></div>
+            </div>
+
+            <!-- App 8：🎧 随身听 & 三合一白噪音 -->
+            <div id="mapp-music" class="mini-app-panel hidden stack-sm">
+              <div class="card-soft" style="text-align:center;padding:18px 14px">
+                <div id="vinyl-disc" style="margin:0 auto 12px;width:94px;height:94px;border-radius:50%;background:radial-gradient(circle,#5a3c48 0%,#2d1d24 65%,#4a2f3a 100%);border:4px solid var(--border);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px var(--shadow-accent)">
+                  <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));border:2px solid #fff"></div>
+                </div>
+                <div id="music-track-name" class="font-serif" style="font-weight:700;font-size:13px">窗外微雨 · 温柔白噪音</div>
+                <div style="font-size:10.5px;color:var(--text-sub);margin:4px 0 12px">🎧 <span class="char-name-display">法恩</span>正在和你一起听</div>
+                <div class="grid-3" style="margin-bottom:10px">
+                  <button onclick="toggleNoise('rain')" id="btn-noise-rain" class="btn-soft" style="font-size:11px">🌧️ 微雨</button>
+                  <button onclick="toggleNoise('fire')" id="btn-noise-fire" class="btn-soft" style="font-size:11px">🔥 壁炉</button>
+                  <button onclick="toggleNoise('cafe')" id="btn-noise-cafe" class="btn-soft" style="font-size:11px">☕ 咖啡馆</button>
+                </div>
+                <button onclick="document.getElementById('bgm-audio-upload').click()" class="btn-ghost" style="width:100%;font-size:11px">📂 导入手机本地歌曲</button>
+                <audio id="local-audio-player" class="hidden" controls style="width:100%;margin-top:10px"></audio>
+              </div>
+            </div>
+
+            <!-- App 9：📌 碎碎念便签墙 -->
+            <div id="mapp-notes" class="mini-app-panel hidden stack-sm">
+              <div style="display:flex;gap:6px">
+                <input id="sticky-note-input" class="field-input" placeholder="写下碎碎念或待办（如：下午拿快递）..." />
+                <button onclick="addStickyNote()" class="btn-primary" style="flex-shrink:0">贴上</button>
+              </div>
+              <div id="sticky-notes-wall" class="stack-xs"></div>
+            </div>
+          </div>
+
+          <div class="mini-home-bar" onclick="backToPhoneHome()"><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 视图 3：全面升级配置页 (⚙️ API / 开屏与8+立绘 / DIY主题 / 主动阈值 / 备份锁) -->
+    <!-- ===================================================================== -->
+    <section id="view-config" class="main-view hidden">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="width:28px;height:28px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px">⚙️</span>
+          <div>
+            <div class="font-serif" style="font-weight:700;font-size:14px">系统与 DIY 配置中心</div>
+            <div style="font-size:10px;color:var(--text-muted)">本地持久化 · 支持中转站与 Gemini 官站</div>
+          </div>
+        </div>
+        <button onclick="switchMainView('chat')" class="btn-soft" style="padding:5px 10px;font-size:11px">回聊天</button>
+      </div>
+
+      <div class="tab-strip no-scrollbar">
+        <button onclick="switchCfgTab('api')" id="cfgtab-api" class="tab-pill active">🧠 模型API</button>
+        <button onclick="switchCfgTab('portraits')" id="cfgtab-portraits" class="tab-pill">🎬 开屏与立绘</button>
+        <button onclick="switchCfgTab('diy')" id="cfgtab-diy" class="tab-pill">🎨 外显DIY</button>
+        <button onclick="switchCfgTab('proactive')" id="cfgtab-proactive" class="tab-pill">💌 主动与阈值</button>
+        <button onclick="switchCfgTab('backup')" id="cfgtab-backup" class="tab-pill">💾 备份与锁</button>
+      </div>
+
+      <div class="panel-scroll no-scrollbar">
+        <!-- Tab 1：多模型 API 引擎 -->
+        <div id="cfgpanel-api" class="cfg-panel stack-sm">
+          <div class="card stack-sm">
+            <div class="card-title">
+              <span>💬 语言对话模型 (LLM)</span>
+              <select id="api-preset-select" onchange="loadApiPreset(this.value)" class="field-select" style="width:auto;padding:4px 8px;font-size:10.5px"></select>
+            </div>
+            <div>
+              <label class="field-label">接口协议类型</label>
+              <select id="api-protocol" onchange="saveApiConfig()" class="field-select">
+                <option value="openai">OpenAI 兼容格式（绝大多数中转站 / DeepSeek）</option>
+                <option value="gemini">Google Gemini 原生官站格式</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">接口地址 Base URL（Gemini 官站可留默认）</label>
+              <input id="api-base-url" oninput="saveApiConfig()" class="field-input" placeholder="如：https://api.your-relay.com/v1" />
+            </div>
+            <div>
+              <label class="field-label">API Key（仅保存在你的手机本地）</label>
+              <input id="api-key" type="password" oninput="saveApiConfig()" class="field-input" placeholder="sk-... 或 AIza..." />
+            </div>
+            <div>
+              <label class="field-label">模型名称（可点下方一键拉取，也可手填）</label>
+              <div style="display:flex;gap:6px">
+                <input id="api-model" oninput="saveApiConfig()" class="field-input" placeholder="如：gemini-2.5-pro / gemini-2.5-flash" />
+                <button onclick="fetchRemoteModels()" class="btn-soft" style="flex-shrink:0;font-size:11px">拉取列表</button>
+              </div>
+              <select id="api-model-fetched" onchange="pickFetchedModel(this.value)" class="field-select hidden" style="margin-top:6px"></select>
+            </div>
+            <div class="grid-2">
+              <button onclick="testApiConnection()" class="btn-primary">⚡ 测试连接</button>
+              <button onclick="saveCurrentAsNewPreset()" class="btn-ghost">+ 另存为新预设</button>
+            </div>
+            <div id="api-test-status" style="font-size:11px;color:var(--text-sub)"></div>
+          </div>
+
+          <div class="card-soft stack-sm">
+            <div class="card-title" style="margin-bottom:2px">
+              <span>⚡ 轻量分流小模型（省钱提速）</span>
+              <input id="light-enabled" type="checkbox" checked onchange="saveApiConfig()" style="accent-color:var(--accent);width:17px;height:17px;cursor:pointer" />
+            </div>
+            <div style="font-size:10.5px;color:var(--text-sub);line-height:1.45">
+              用于非主线对话：<strong>朋友圈发圈与评论、NPC互动、小手机草稿/搜索、日记与写文灵感</strong>。地址与 Key 留空则自动复用上方主模型通道，只换便宜快模型！
+            </div>
+            <div>
+              <label class="field-label">小模型名称（推荐 Flash / Lite）</label>
+              <input id="light-model" oninput="saveApiConfig()" class="field-input" placeholder="如：gemini-2.5-flash / gemini-2.0-flash-lite" />
+            </div>
+            <div class="grid-2">
+              <input id="light-base-url" oninput="saveApiConfig()" class="field-input" placeholder="独立地址（可留空复用主站）" />
+              <input id="light-api-key" type="password" oninput="saveApiConfig()" class="field-input" placeholder="独立 Key（可留空复用）" />
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">🎛️ 高级对话参数</div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>温度 Temperature（越高越有想象力）</span><strong id="cfg-temp-val">0.85</strong></div>
+              <input id="cfg-temp" type="range" min="0.2" max="1.4" step="0.05" value="0.85" oninput="updateParam('temp', this.value)" class="otome-slider" />
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>短期上下文精读轮数</span><strong id="cfg-short-val">20 轮</strong></div>
+              <input id="cfg-short-mem" type="range" min="6" max="60" step="2" value="20" oninput="updateParam('shortMem', this.value)" class="otome-slider" />
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>长期记忆事件簿检索条数</span><strong id="cfg-long-val">8 条</strong></div>
+              <input id="cfg-long-mem" type="range" min="0" max="20" step="1" value="8" oninput="updateParam('longMem', this.value)" class="otome-slider" />
+            </div>
+            <label class="row-between" style="font-size:11.5px;cursor:pointer">
+              <span>💬 微信式拆句连发（1~3 条气泡依次蹦出）</span>
+              <input id="cfg-split-bubbles" type="checkbox" checked onchange="updateParam('splitBubbles', this.checked)" style="accent-color:var(--accent);width:17px;height:17px" />
+            </label>
+          </div>
+
+          <div class="card stack-xs">
+            <div class="card-title">🎙️ 语音模型 (Voice TTS · 可选)</div>
+            <input id="tts-url" oninput="saveApiConfig()" class="field-input" placeholder="TTS 接口地址（留空则用手机内置语音朗读）" />
+            <div class="grid-2">
+              <input id="tts-key" type="password" oninput="saveApiConfig()" class="field-input" placeholder="TTS API Key" />
+              <input id="tts-voice" oninput="saveApiConfig()" class="field-input" placeholder="声线 Voice ID" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2：纯净开屏（图片+视频） & 8+ 可扩展差分立绘 -->
+        <div id="cfgpanel-portraits" class="cfg-panel hidden stack-sm">
+          <div class="card-soft stack-sm">
+            <div class="row-between">
+              <div>
+                <div style="font-weight:700;color:var(--accent-strong)">🎬 专属开屏画面（支持图片 & 视频）</div>
+                <div id="splash-file-status" style="font-size:10.5px;color:var(--text-sub);margin-top:2px">当前：默认樱粉晨光画面</div>
+              </div>
+              <button onclick="replaySplashScreen()" class="btn-ghost" style="padding:5px 10px;font-size:11px">▶ 预览</button>
+            </div>
+            <div class="grid-2">
+              <button onclick="document.getElementById('splash-media-upload').click()" class="btn-primary">上传图片或视频</button>
+              <button onclick="resetSplashMedia()" class="btn-ghost">恢复默认</button>
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>图片开屏停留时长</span><strong id="splash-dur-val">4 秒</strong></div>
+              <input id="splash-dur-slider" type="range" min="2" max="10" step="1" value="4" oninput="updateSplashDur(this.value)" class="otome-slider" />
+            </div>
+            <label class="row-between" style="font-size:11px;cursor:pointer">
+              <span>开屏底部显示标题与情话（关闭则纯享图/视频）</span>
+              <input id="splash-show-text" type="checkbox" checked onchange="toggleSplashText(this.checked)" style="accent-color:var(--accent);width:17px;height:17px" />
+            </label>
+          </div>
+
+          <div class="card stack-xs">
+            <div class="card-title">🖼️ 基础形象与默认底图</div>
+            <div class="grid-3">
+              <button onclick="document.getElementById('char-avatar-upload').click()" class="btn-soft" style="font-size:11px">换法恩头像</button>
+              <button onclick="document.getElementById('user-avatar-upload').click()" class="btn-soft" style="font-size:11px">换我的头像</button>
+              <button onclick="document.getElementById('default-bg-upload').click()" class="btn-soft" style="font-size:11px">换聊天底图</button>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">
+              <span>✨ 差分立绘情绪库（支持多图随机抽）</span>
+              <label style="font-size:10.5px;font-weight:400;display:flex;align-items:center;gap:4px">
+                <input id="cfg-auto-mood" type="checkbox" checked onchange="updateParam('autoMood', this.checked)" style="accent-color:var(--accent)" /> 自动切图
+              </label>
+            </div>
+
+            <!-- 新增自定义情绪 -->
+            <div class="card-soft stack-xs" style="padding:10px">
+              <div style="font-size:11px;font-weight:700;color:var(--accent-strong)">➕ 新建自定义情绪差分</div>
+              <div style="display:grid;grid-template-columns:46px 1fr;gap:6px">
+                <input id="new-mood-emoji" class="field-input" placeholder="🥀" maxlength="4" style="text-align:center" />
+                <input id="new-mood-name" class="field-input" placeholder="情绪名（如：病娇 / 刚睡醒 / 撒娇）" />
+              </div>
+              <div style="display:flex;gap:6px">
+                <input id="new-mood-kw" class="field-input" placeholder="触发关键词（逗号分隔，如：想你,抱紧,不准走）" />
+                <button onclick="addCustomMood()" class="btn-primary" style="flex-shrink:0">添加</button>
+              </div>
+            </div>
+
+            <!-- 全部情绪卡片列表 -->
+            <div id="mood-cards-grid" class="stack-xs"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3：外显 DIY 主题工坊 -->
+        <div id="cfgpanel-diy" class="cfg-panel hidden stack-sm">
+          <div class="card stack-sm">
+            <div class="card-title">🎨 预设主题皮肤</div>
+            <div class="grid-3" id="theme-swatches">
+              <button onclick="applyTheme('sakura')" data-t="sakura" class="theme-swatch active">
+                <div class="swatch-dot" style="background:linear-gradient(135deg,#e0789a,#dfa578)"></div>🌸 樱粉洛可可
+              </button>
+              <button onclick="applyTheme('midnight')" data-t="midnight" class="theme-swatch">
+                <div class="swatch-dot" style="background:linear-gradient(135deg,#242a4a,#d982a8)"></div>🌙 午夜蓝莓
+              </button>
+              <button onclick="applyTheme('mint')" data-t="mint" class="theme-swatch">
+                <div class="swatch-dot" style="background:linear-gradient(135deg,#59b394,#9fd4c2)"></div>🍵 薄荷奶霜
+              </button>
+              <button onclick="applyTheme('latte')" data-t="latte" class="theme-swatch">
+                <div class="swatch-dot" style="background:linear-gradient(135deg,#c9865b,#e5bc96)"></div>☕ 焦糖拿铁
+              </button>
+              <button onclick="applyTheme('lavender')" data-t="lavender" class="theme-swatch">
+                <div class="swatch-dot" style="background:linear-gradient(135deg,#9b7bd4,#d68cb8)"></div>🪻 薰衣草梦
+              </button>
+              <label class="theme-swatch" style="display:block">
+                <div class="swatch-dot" id="custom-accent-dot" style="background:var(--accent)"></div>
+                🎨 自选主色
+                <input type="color" value="#e0789a" oninput="applyCustomAccent(this.value)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">💬 气泡风格与通透度</div>
+            <div class="grid-3">
+              <button onclick="applyBubbleStyle('rococo')" id="bstyle-rococo" class="btn-soft">🎀 洛可可</button>
+              <button onclick="applyBubbleStyle('glass')" id="bstyle-glass" class="btn-ghost">🫧 磨砂玻璃</button>
+              <button onclick="applyBubbleStyle('wechat')" id="bstyle-wechat" class="btn-ghost">💬 极简微信</button>
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>法恩气泡透明度（调低更看清立绘）</span><strong id="alpha-ai-val">94%</strong></div>
+              <input id="slider-ai-alpha" type="range" min="45" max="100" value="94" oninput="setUiStyle('aiAlpha', this.value)" class="otome-slider" />
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>我的气泡透明度</span><strong id="alpha-user-val">96%</strong></div>
+              <input id="slider-user-alpha" type="range" min="55" max="100" value="96" oninput="setUiStyle('userAlpha', this.value)" class="otome-slider" />
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px"><span>底部柔光护眼遮罩浓度</span><strong id="vignette-val">86%</strong></div>
+              <input id="slider-vignette" type="range" min="0" max="100" value="86" oninput="setUiStyle('vignette', this.value)" class="otome-slider" />
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">✨ 字体、氛围粒子与护眼</div>
+            <div class="row-between" style="font-size:11.5px">
+              <span>对话字号</span>
+              <div style="display:flex;gap:5px">
+                <button onclick="setUiStyle('fontSize','12.5px')" class="btn-ghost" style="padding:4px 10px">小</button>
+                <button onclick="setUiStyle('fontSize','14px')" class="btn-soft" style="padding:4px 10px">标准</button>
+                <button onclick="setUiStyle('fontSize','16px')" class="btn-ghost" style="padding:4px 10px">大</button>
+              </div>
+            </div>
+            <div class="row-between" style="font-size:11.5px">
+              <span>对话字体</span>
+              <div style="display:flex;gap:5px">
+                <button onclick="setUiStyle('fontFamily','serif')" class="btn-soft" style="padding:4px 9px">浪漫衬线</button>
+                <button onclick="setUiStyle('fontFamily','sans')" class="btn-ghost" style="padding:4px 9px">清爽现代</button>
+                <button onclick="setUiStyle('fontFamily','hand')" class="btn-ghost" style="padding:4px 9px">手写楷体</button>
+              </div>
+            </div>
+            <div class="row-between" style="font-size:11.5px">
+              <span>飘落氛围粒子</span>
+              <div style="display:flex;gap:4px">
+                <button onclick="setUiStyle('particles','petal')" class="btn-soft" style="padding:4px 8px">🌸樱花</button>
+                <button onclick="setUiStyle('particles','sparkle')" class="btn-ghost" style="padding:4px 8px">✨星光</button>
+                <button onclick="setUiStyle('particles','snow')" class="btn-ghost" style="padding:4px 8px">❄️雪花</button>
+                <button onclick="setUiStyle('particles','none')" class="btn-ghost" style="padding:4px 8px">关</button>
+              </div>
+            </div>
+            <label class="row-between" style="font-size:11.5px;cursor:pointer">
+              <span>🏛️ 洛可可蕾丝拱窗边框</span>
+              <input id="toggle-arch" type="checkbox" checked onchange="setUiStyle('showArch', this.checked)" style="accent-color:var(--accent);width:17px;height:17px" />
+            </label>
+            <label class="row-between" style="font-size:11.5px;cursor:pointer">
+              <span>🌬️ 立绘轻微呼吸动效</span>
+              <input id="toggle-breathe" type="checkbox" checked onchange="setUiStyle('breathe', this.checked)" style="accent-color:var(--accent);width:17px;height:17px" />
+            </label>
+            <label class="row-between" style="font-size:11.5px;cursor:pointer">
+              <span>🌙 深夜护眼暖光滤镜</span>
+              <input id="toggle-eyecare" type="checkbox" onchange="setUiStyle('eyeCare', this.checked)" style="accent-color:var(--accent);width:17px;height:17px" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Tab 4：主动发消息 & 朋友圈透明阈值 -->
+        <div id="cfgpanel-proactive" class="cfg-panel hidden stack-sm">
+          <div class="card stack-sm">
+            <div class="card-title">
+              <span>💌 主动发消息规则（全透明阈值）</span>
+              <input id="pro-enabled" type="checkbox" checked onchange="saveProactiveConfig()" style="accent-color:var(--accent);width:18px;height:18px" />
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px">
+                <span>⏳ 沉默查岗阈值（多久没回他就找你）</span>
+                <strong id="pro-idle-val" style="color:var(--accent-strong)">60 分钟</strong>
+              </div>
+              <input id="pro-idle-min" type="range" min="5" max="360" step="5" value="60" oninput="saveProactiveConfig()" class="otome-slider" />
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px">
+                <span>🛡️ 每日主动上限（防刷屏 & 省 API 额度）</span>
+                <strong id="pro-cap-val" style="color:var(--accent-strong)">3 条 / 天</strong>
+              </div>
+              <input id="pro-daily-cap" type="range" min="1" max="10" step="1" value="3" oninput="saveProactiveConfig()" class="otome-slider" />
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="field-label">☀️ 早安问候时间</label>
+                <input id="pro-morning" type="time" value="08:30" onchange="saveProactiveConfig()" class="field-input" />
+              </div>
+              <div>
+                <label class="field-label">🌙 晚安催睡时间</label>
+                <input id="pro-night" type="time" value="23:30" onchange="saveProactiveConfig()" class="field-input" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="field-label">🔕 免打扰开始</label>
+                <input id="pro-dnd-start" type="time" value="01:00" onchange="saveProactiveConfig()" class="field-input" />
+              </div>
+              <div>
+                <label class="field-label">🔕 免打扰结束</label>
+                <input id="pro-dnd-end" type="time" value="07:30" onchange="saveProactiveConfig()" class="field-input" />
+              </div>
+            </div>
+            <label class="row-between" style="font-size:11.5px;cursor:pointer">
+              <span>🩸 生理期时主动关怀略微加频</span>
+              <input id="pro-period-boost" type="checkbox" checked onchange="saveProactiveConfig()" style="accent-color:var(--accent);width:17px;height:17px" />
+            </label>
+            <button onclick="triggerProactiveMessageNow()" class="btn-soft" style="width:100%">💌 立即测试触发一条主动消息</button>
+            <p style="margin:0;font-size:10px;color:var(--text-muted);line-height:1.5">
+              说明：网页 PWA 阶段在停留页面或重新点开 App 时检查阈值并补发；后续打包 APK 可支持荣耀后台推送通知。
+            </p>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">🌸 朋友圈自动发圈阈值</div>
+            <div>
+              <div class="row-between" style="font-size:11px;margin-bottom:4px">
+                <span>每聊满多少轮自动触发一条朋友圈（0=仅手动）</span>
+                <strong id="pro-moment-val" style="color:var(--accent-strong)">每 30 轮</strong>
+              </div>
+              <input id="pro-moment-turns" type="range" min="0" max="100" step="5" value="30" oninput="saveProactiveConfig()" class="otome-slider" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 5：全量数据备份 & 4位PIN隐私锁 -->
+        <div id="cfgpanel-backup" class="cfg-panel hidden stack-sm">
+          <div class="card stack-sm">
+            <div class="card-title">💾 全量记忆急救包（换机 / 升级 APK 零丢失）</div>
+            <p style="margin:0;font-size:11px;color:var(--text-sub);line-height:1.5">
+              打包导出全部聊天存档、法恩档案、违禁词、我的档案、记忆事件簿、日记、日历、拍立得、朋友圈、便签、灵感与外观配置。
+            </p>
+            <div class="grid-2">
+              <button onclick="exportBackupJson()" class="btn-primary">导出全量备份 (.json)</button>
+              <button onclick="document.getElementById('backup-import-input').click()" class="btn-soft">导入恢复备份</button>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">
+              <span>🔒 4 位数字隐私锁</span>
+              <input id="pin-enabled" type="checkbox" onchange="togglePinLock(this.checked)" style="accent-color:var(--accent);width:18px;height:18px" />
+            </div>
+            <div style="display:flex;gap:6px">
+              <input id="pin-code-input" type="password" maxlength="4" inputmode="numeric" placeholder="设置 4 位数字密码（默认 0000）" class="field-input" />
+              <button onclick="savePinCode()" class="btn-soft" style="flex-shrink:0">保存密码</button>
+            </div>
+            <button onclick="openPinLockScreen()" class="btn-ghost" style="width:100%">🔒 立即锁定测试</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部导航栏（小手机 / 配置页显示，聊天页隐藏） -->
+    <nav id="bottom-nav" class="hidden">
+      <button onclick="switchMainView('chat')" id="nav-chat" class="nav-btn active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <span>聊天</span>
+      </button>
+      <button onclick="switchMainView('phone')" id="nav-phone" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span>小手机</span>
+      </button>
+      <button onclick="switchMainView('config')" id="nav-config" class="nav-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>配置</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- 弹窗：法恩角色中心（对话设置/存档 · 法恩档案+纯自填违禁词 · 记忆事件簿）    -->
+    <!-- ===================================================================== -->
+    <div id="modal-char-center" class="modal-sheet hidden">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar-circle char-avatar-el" style="width:36px;height:36px"><span class="char-avatar-letter">法</span></div>
+          <div>
+            <div class="font-serif" style="font-weight:700;font-size:14.5px"><span class="char-name-display">法恩</span> · 角色中心</div>
+            <div style="font-size:10px;color:var(--text-muted)">对话设置 · 档案与违禁词 · 记忆事件簿</div>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-char-center')" class="icon-btn">✕</button>
+      </div>
+
+      <div class="tab-strip">
+        <button onclick="switchCharTab('chatset')" id="chtab-chatset" class="tab-pill active" style="flex:1;text-align:center">⚙️ 对话设置</button>
+        <button onclick="switchCharTab('profile')" id="chtab-profile" class="tab-pill" style="flex:1;text-align:center">💘 法恩档案</button>
+        <button onclick="switchCharTab('events')" id="chtab-events" class="tab-pill" style="flex:1;text-align:center">📅 记忆事件簿</button>
+      </div>
+
+      <div class="panel-scroll no-scrollbar">
+        <!-- 1. 对话设置与真·多存档切换 -->
+        <div id="chpanel-chatset" class="char-panel stack-sm">
+          <div class="card stack-sm">
+            <div class="card-title">📏 回复长度模式</div>
+            <div class="grid-3">
+              <button onclick="selectChatLength('short')" id="len-short" class="btn-ghost" style="padding:10px 6px">
+                <div style="font-weight:700">短对话</div><div style="font-size:9.5px;opacity:0.8">日常微信</div>
+              </button>
+              <button onclick="selectChatLength('medium')" id="len-medium" class="btn-primary" style="padding:10px 6px">
+                <div style="font-weight:700">中等长度</div><div style="font-size:9.5px;opacity:0.9">随AI自动</div>
+              </button>
+              <button onclick="selectChatLength('long')" id="len-long" class="btn-ghost" style="padding:10px 6px">
+                <div style="font-weight:700">长文本</div><div style="font-size:9.5px;opacity:0.8">细腻剧情</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-title">🗂️ 剧情存档与切换（每个存档独立保存聊天）</div>
+            <div style="display:flex;gap:6px">
+              <input id="new-save-title" class="field-input" placeholder="给新平行存档起个名字..." />
+              <button onclick="createNewSaveSlot()" class="btn-primary" style="flex-shrink:0">+ 新建</button>
+            </div>
+            <div id="save-slots-list" class="stack-xs"></div>
+          </div>
+        </div>
+
+        <!-- 2. 法恩档案（违禁词默认 0 预设，纯自己写添加） -->
+        <div id="chpanel-profile" class="char-panel hidden stack-sm">
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">① 基础与称呼</div>
+            <div class="grid-2">
+              <div><label class="field-label">名字</label><input id="fp-name" oninput="syncCharName(this.value)" class="field-input" /></div>
+              <div><label class="field-label">关系定位</label><input id="fp-rel" class="field-input" /></div>
+            </div>
+            <div><label class="field-label">专属爱称库（普通 / 哄你 / 吃醋）</label><input id="fp-nicknames" class="field-input" /></div>
+          </div>
+
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">② 性格底色与反差萌 · 不 OOC 铁律</div>
+            <textarea id="fp-persona" rows="3" class="field-textarea"></textarea>
+          </div>
+
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">③ 说话腔调与活人习惯</div>
+            <input id="fp-style" class="field-input" />
+          </div>
+
+          <div class="card-soft stack-sm">
+            <div class="card-title" style="color:var(--accent-strong);margin-bottom:0">④ 🚫 自定义违禁词库（纯自填 · 零预设）</div>
+            <div id="forbidden-words-box" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+            <div style="display:flex;gap:6px">
+              <input id="custom-fw-input" class="field-input" placeholder="输入你想拉黑的词（可用逗号一次加多个）..." onkeydown="if(event.key==='Enter'){event.preventDefault();addForbiddenWord();}" />
+              <button onclick="addForbiddenWord()" class="btn-primary" style="flex-shrink:0">+ 添加</button>
+            </div>
+          </div>
+
+          <button onclick="saveFaenProfile()" class="btn-primary" style="width:100%">保存法恩档案与违禁词 ♡</button>
+        </div>
+
+        <!-- 3. 记忆事件簿 -->
+        <div id="chpanel-events" class="char-panel hidden stack-sm">
+          <div class="card-soft stack-xs">
+            <div style="font-size:11.5px;font-weight:700;color:var(--accent-strong)">✍️ 手动补录重要记忆（自动注入对话）</div>
+            <div style="display:flex;gap:5px">
+              <input id="new-event-date" type="date" class="field-input" style="width:128px;flex-shrink:0" />
+              <input id="new-event-text" class="field-input" placeholder="记录一件重要的小事..." />
+              <button onclick="addMemoryEvent()" class="btn-primary" style="flex-shrink:0">+记</button>
+            </div>
+          </div>
+          <div id="memory-events-list" class="stack-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 弹窗：+号工具页（法恩日记本 / 我的档案 / 专属日历 / 拍立得）                -->
+    <!-- ===================================================================== -->
+    <div id="modal-plus-tool" class="modal-sheet hidden">
+      <div class="panel-header">
+        <div id="plus-tool-title" class="font-serif" style="font-weight:700;font-size:15px">📖 法恩的日记本</div>
+        <button onclick="closeModal('modal-plus-tool')" class="icon-btn">✕</button>
+      </div>
+
+      <div class="panel-scroll no-scrollbar" style="padding-top:12px">
+        <!-- 1. 法恩日记本 -->
+        <div id="tool-diary" class="tool-panel stack-sm">
+          <button onclick="generateFaenDiary()" class="btn-primary" style="width:100%">✨ 让法恩写一篇今天的秘密日记</button>
+          <div id="diary-list" class="stack-sm"></div>
+        </div>
+
+        <!-- 2. 我的档案 -->
+        <div id="tool-myprofile" class="tool-panel hidden stack-sm">
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">① 基础信息</div>
+            <div class="grid-2">
+              <div><label class="field-label">我的昵称</label><input id="mp-name" class="field-input" /></div>
+              <div><label class="field-label">生日 / 星座</label><input id="mp-bday" class="field-input" /></div>
+            </div>
+          </div>
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">② 作息与身体小档案</div>
+            <textarea id="mp-body" rows="2" class="field-textarea"></textarea>
+          </div>
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">③ 情绪安抚说明书（哄我指南 & 雷点）</div>
+            <textarea id="mp-comfort" rows="2" class="field-textarea"></textarea>
+          </div>
+          <div class="card stack-xs">
+            <div class="card-title" style="color:var(--accent-strong)">④ 我的日常与兴趣梗库</div>
+            <input id="mp-hobby" class="field-input" />
+          </div>
+          <button onclick="saveMyProfile()" class="btn-primary" style="width:100%">保存我的档案 ♡</button>
+        </div>
+
+        <!-- 3. 专属日历与倒计时 -->
+        <div id="tool-calendar" class="tool-panel hidden stack-sm">
+          <div class="card-soft stack-xs">
+            <div style="font-size:11.5px;font-weight:700;color:var(--accent-strong)">➕ 添加重要纪念日 / 生日</div>
+            <div style="display:flex;gap:5px">
+              <input id="cal-title-input" class="field-input" placeholder="如：我的生日 / 相识纪念日" />
+              <input id="cal-date-input" type="date" class="field-input" style="width:130px;flex-shrink:0" />
+            </div>
+            <button onclick="addCalendarEvent()" class="btn-primary" style="width:100%">添加到专属日历</button>
+          </div>
+          <div id="calendar-list" class="stack-xs"></div>
+        </div>
+
+        <!-- 4. 心动拍立得 -->
+        <div id="tool-polaroid" class="tool-panel hidden stack-sm">
+          <div id="polaroid-list" class="stack-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 双击气泡 -> 屏幕中央心跳与心声弹窗 -->
+    <div id="heart-thought-overlay" class="modal-backdrop hidden" onclick="this.classList.add('hidden')">
+      <div class="heart-card" onclick="event.stopPropagation()">
+        <div style="color:var(--accent-strong);font-size:13px;font-weight:700;margin-bottom:6px">
+          <span class="animate-heartbeat" style="font-size:18px">💗</span>
+          心率 <strong id="center-bpm" style="font-size:16px">108</strong> bpm
+        </div>
+        <div style="font-size:10px;letter-spacing:0.2em;color:var(--text-muted);margin-bottom:10px">✦ 听见了他的心声 ✦</div>
+        <p id="center-thought-text" class="font-serif" style="font-size:13.5px;line-height:1.65;margin:0 0 16px"></p>
+        <button onclick="document.getElementById('heart-thought-overlay').classList.add('hidden')" class="btn-soft">轻点收起</button>
+      </div>
+    </div>
+
+    <!-- 长按/右键气泡菜单 -->
+    <div id="bubble-context-backdrop" class="hidden" onclick="closeBubbleContextMenu()">
+      <div id="bubble-context-menu" onclick="event.stopPropagation()"></div>
+    </div>
+
+    <!-- 语音通话全屏层 -->
+    <div id="voice-call-modal" class="hidden">
+      <div style="text-align:center">
+        <span style="padding:5px 12px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);font-size:10.5px;color:#f9cadb">🔒 挂断后不留文字 · 仅入隐形记忆</span>
+        <div id="call-timer" style="margin-top:10px;font-size:13px;letter-spacing:0.15em;color:#f5dce4">00:00 · 语音通话中</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div style="position:relative">
+          <div class="call-pulse"></div>
+          <div class="avatar-circle char-avatar-el" style="width:94px;height:94px;font-size:32px;border:3px solid rgba(255,255,255,0.85)"><span class="char-avatar-letter">法</span></div>
+        </div>
+        <div style="text-align:center">
+          <div class="char-name-display font-serif" style="font-size:21px;font-weight:700">法恩</div>
+          <div style="font-size:12px;opacity:0.82;margin-top:4px">正在安静听你说话...</div>
+        </div>
+      </div>
+      <button onclick="endVoiceCall()" style="width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#e04d69,#f2778d);color:#fff;font-size:22px;box-shadow:0 10px 28px rgba(224,77,105,0.5);cursor:pointer">📞</button>
+    </div>
+
+    <!-- 4 位 PIN 隐私锁屏 -->
+    <div id="pin-lock-overlay" class="hidden">
+      <div class="avatar-circle char-avatar-el" style="width:58px;height:58px;font-size:22px"><span class="char-avatar-letter">法</span></div>
+      <div class="font-serif" style="font-weight:700;font-size:16px">输入 4 位密码进入秘密基地</div>
+      <div class="pin-dots" id="pin-dots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <div class="pin-keypad">
+        <button class="pin-key" onclick="pressPinKey('1')">1</button>
+        <button class="pin-key" onclick="pressPinKey('2')">2</button>
+        <button class="pin-key" onclick="pressPinKey('3')">3</button>
+        <button class="pin-key" onclick="pressPinKey('4')">4</button>
+        <button class="pin-key" onclick="pressPinKey('5')">5</button>
+        <button class="pin-key" onclick="pressPinKey('6')">6</button>
+        <button class="pin-key" onclick="pressPinKey('7')">7</button>
+        <button class="pin-key" onclick="pressPinKey('8')">8</button>
+        <button class="pin-key" onclick="pressPinKey('9')">9</button>
+        <button class="pin-key" style="font-size:13px" onclick="clearPinInput()">清空</button>
+        <button class="pin-key" onclick="pressPinKey('0')">0</button>
+        <button class="pin-key" style="font-size:15px" onclick="backspacePinInput()">⌫</button>
+      </div>
+    </div>
+
+    <!-- 全屏大图预览 Lightbox -->
+    <div id="lightbox-overlay" class="hidden" onclick="this.classList.add('hidden')">
+      <img id="lightbox-img" src="" alt="大图预览" />
+    </div>
+
+    <!-- 全局 Toast -->
+    <div id="toast-box" class="hidden"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f9d5e3"/>
+      <stop offset="50%" stop-color="#fceef3"/>
+      <stop offset="100%" stop-color="#f2d6c4"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e07497"/>
+      <stop offset="100%" stop-color="#dda377"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M96 140 Q256 44 416 140 L416 392 Q256 468 96 392 Z" fill="rgba(255,255,255,0.65)" stroke="url(#accent)" stroke-width="10"/>
+  <path d="M256 346 C188 296 148 250 148 202 C148 164 178 136 214 136 C234 136 248 148 256 164 C264 148 278 136 298 136 C334 136 364 164 364 202 C364 250 324 296 256 346 Z" fill="url(#accent)"/>
+  <text x="256" y="242" text-anchor="middle" fill="#ffffff" font-size="88" font-family="serif" font-weight="700">法</text>
+</svg>
