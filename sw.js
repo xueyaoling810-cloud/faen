@@ -1,17 +1,7 @@
-const CACHE_NAME = 'faen-companion-v2';
-const ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './app.js',
-  './manifest.json',
-  './icon.svg'
-];
+/* FY space 2.1.2 Service Worker — iOS & Android Web Push Lockscreen Banner */
+const CACHE_NAME = 'fy-space-v212-push';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
   self.skipWaiting();
 });
 
@@ -19,27 +9,57 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetched = fetch(event.request)
-        .then((resp) => {
-          if (resp && resp.status === 200) {
-            const clone = resp.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return resp;
-        })
-        .catch(() => cached);
-      return cached || fetched;
+// 接收云端 Web Push 并在 iPhone 锁屏 / 顶部弹出横幅通知
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: '法恩',
+    body: '想你了，忙完记得过来找我 ♡',
+    url: './'
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        payload = { ...payload, ...parsed };
+      }
+    } catch {
+      try {
+        const txt = event.data.text();
+        if (txt) payload.body = txt;
+      } catch {}
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || '法恩', {
+      body: payload.body || '过来看看我吧 ♡',
+      icon: './apple-touch-icon.png',
+      badge: './apple-touch-icon.png',
+      tag: 'fy-space-proactive',
+      renotify: true,
+      data: { url: payload.url || './' }
+    })
+  );
+});
+
+// 点击锁屏横幅直接唤起或打开 FY space
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });

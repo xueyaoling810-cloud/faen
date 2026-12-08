@@ -1,17 +1,18 @@
 {
-  "name": "法恩 · 专属陪伴 2.0",
-  "short_name": "法恩",
-  "description": "法恩专属 AI 陪伴空间 · 樱粉洛可可 2.0",
-  "start_url": "./index.html",
+  "name": "FY space",
+  "short_name": "FY space",
+  "description": "法恩 · 专属陪伴空间",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fdf2f6",
-  "theme_color": "#f7dce6",
+  "background_color": "#fff5f8",
+  "theme_color": "#fff5f8",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
