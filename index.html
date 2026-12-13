@@ -3326,6 +3326,42 @@ html, body, #app-shell {
   z-index: 3;
 }
 
+.api-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.api-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.api-preset-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.api-preset-chip-note {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  font-weight: 400;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
 
 </style>
 </head>
@@ -4031,7 +4067,10 @@ html, body, #app-shell {
           <div class="card stack-sm">
             <div class="card-title">
               <span>💬 语言对话模型 (LLM)</span>
-              <select id="api-preset-select" onchange="loadApiPreset(this.value)" class="field-select" style="width:auto;padding:4px 8px;font-size:10.5px"></select>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+                <select id="api-preset-select" onchange="loadApiPreset(this.value)" class="field-select" style="width:auto;max-width:148px;padding:4px 8px;font-size:10.5px"></select>
+                <button type="button" id="api-del-preset-btn" onclick="deleteCurrentApiPreset()" class="fmt-del-top-btn hidden" title="删除当前预设">🗑️ 删除</button>
+              </div>
             </div>
             <div>
               <label class="field-label">接口协议类型</label>
@@ -4060,9 +4099,20 @@ html, body, #app-shell {
               <button onclick="testApiConnection()" class="btn-primary">⚡ 测试主模型</button>
               <button onclick="toggleNewPresetBox()" class="btn-ghost">+ 另存为新预设</button>
             </div>
-            <div id="new-preset-row" class="hidden" style="display:flex;gap:6px">
-              <input id="new-preset-name" class="field-input" placeholder="输入预设名（如：备用中转）" />
-              <button onclick="confirmSaveNewPreset()" class="btn-soft" style="flex-shrink:0">保存</button>
+            <div>
+              <label class="field-label">📝 渠道与 Key 备注（随预设自动保存，方便区分分组与 Key）</label>
+              <textarea id="api-preset-note" rows="1" oninput="autoGrowTextarea(this, 100);saveApiConfig()" class="field-textarea auto-grow-ta" placeholder="如：Polo低倍率分组 · Key尾号88a · 日常聊天专用" style="font-size:11px;min-height:34px"></textarea>
+            </div>
+            <div>
+              <div class="field-label" style="margin-bottom:4px">⚡ 已存渠道 / Key 快捷切换（点一下秒切，点 × 可删）</div>
+              <div id="api-preset-chips" class="api-preset-chips"></div>
+            </div>
+            <div id="new-preset-row" class="hidden stack-xs">
+              <div style="display:flex;gap:6px">
+                <input id="new-preset-name" class="field-input" placeholder="预设名（如：Polo低倍率 / 官站Key2）" />
+                <button type="button" onclick="confirmSaveNewPreset()" class="btn-primary" style="flex-shrink:0;padding:6px 12px">保存</button>
+              </div>
+              <input id="new-preset-note" class="field-input" placeholder="备注（可选：如 分组名 / Key尾号 / 用途）" style="font-size:11px" />
             </div>
             <div id="api-test-status" style="font-size:11px;color:var(--text-sub)"></div>
           </div>
@@ -4651,10 +4701,10 @@ html, body, #app-shell {
           <div id="tri-save-title" style="font-weight:700;margin-top:2px" class="truncate">日常现实陪伴</div>
           <div style="font-size:9.5px;color:var(--accent-strong);margin-top:2px">点此切换 ›</div>
         </button>
-        <button type="button" class="profile-tri-card" onclick="closeModal('modal-char-center');toggleHiddenMoodBar()">
-          <div style="font-size:10px;color:var(--text-sub)">🌷 当前情绪</div>
-          <div id="tri-mood-name" style="font-weight:700;margin-top:2px" class="truncate">温柔纵容</div>
-          <div id="tri-mood-sub" style="font-size:9.5px;color:var(--accent-strong);margin-top:2px">8 套差分立绘</div>
+        <button type="button" class="profile-tri-card" onclick="openAiCaptureDirectly()">
+          <div style="font-size:10px;color:var(--text-sub)">✨ AI 捕捉</div>
+          <div id="tri-cap-title" style="font-weight:700;margin-top:2px" class="truncate">自动捕捉</div>
+          <div id="tri-cap-sub" style="font-size:9.5px;color:var(--accent-strong);margin-top:2px">点此查看捕捉 ›</div>
         </button>
         <button type="button" class="profile-tri-card" onclick="switchProfileHomeTab('events')">
           <div style="font-size:10px;color:var(--text-sub)">📖 记忆沉淀</div>
@@ -13853,17 +13903,31 @@ ${taskInstruction}`;
     window.refreshCharHomeUI();
   };
 
+  window.openAiCaptureDirectly = function () {
+    ensureV6State();
+    if (typeof window.openFullDossierPage === 'function') {
+      window.openFullDossierPage();
+      setTimeout(() => {
+        if (typeof window.switchDossierTab === 'function') window.switchDossierTab('capture');
+        const scrollEl = document.querySelector('#modal-full-dossier .panel-scroll');
+        if (scrollEl) scrollEl.scrollTop = 0;
+      }, 20);
+    }
+  };
+
   window.refreshCharHomeUI = function () {
     ensureV6State();
     const save = getCurrentSave();
-    const mood = state.moods.find((m) => m.id === state.currentMoodId) || state.moods[0];
+    const cap = state.aiCapture || {};
+    const pendingCnt = (cap.pending || []).length;
+    const totalCapCnt = (cap.nicknames || []).length + (cap.observations || []).length + (cap.habits || []).length;
     const pinnedCnt = (state.memoryEvents || []).filter((e) => e.pinned).length;
     const bpmEl = document.getElementById('widget-bpm');
 
     const setT = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
     setT('tri-save-title', save.title);
-    setT('tri-mood-name', mood ? mood.name : '温柔纵容');
-    setT('tri-mood-sub', `${state.moods.length} 套差分立绘`);
+    setT('tri-cap-title', pendingCnt > 0 ? `${pendingCnt} 条待确认` : (cap.mode === 'manual' ? '仅手动捕捉' : '自动捕捉中'));
+    setT('tri-cap-sub', `已记 ${totalCapCnt} 项 · 点此进入 ›`);
     setT('tri-mem-count', `${(state.memoryEvents || []).length} 条回忆`);
     setT('tri-mem-sub', `${pinnedCnt} 条核心置顶`);
     setT('hero-bpm-pill', `♥ ${bpmEl ? bpmEl.textContent : '108'} bpm`);
@@ -14335,7 +14399,244 @@ ${(pinnedNicks || pinnedObs || pinnedHabits) ? `\n【相处中记下的默契（
 
 【聊天里直接画画能力】：
 - 如果${me}明确要求你画一幅画/画张图，在回复里温柔答应，并在 <meta> JSON 中附带 "drawPrompt":"严格结合你外貌特征(${d.look || ''})与画面的详细描述"（未让你画图时不要加此字段）。
+${allowSplit ? `\n【微信拆句连发硬要求（已开启，必须严格执行）】：
+- 像真实发微信一样把这一轮回复拆成 **2~3 条气泡**依次发出，每条气泡之间**必须**用 \`|||\` 隔开（例如：第一条 ||| 第二条 ||| 第三条），不要全塞在一条大气泡里！` : ''}
 ${extraInstruction ? '\n' + extraInstruction : ''}`;
+  };
+
+  // ==================== 18B. 微信式拆句连发增强解析（兼容 ||| / ｜｜｜，模型漏写时自动智能按段拆句） ====================
+  const _origParseAiOutput = window.parseAiOutput;
+  window.parseAiOutput = function (raw, allowSplit = state.api.splitBubbles) {
+    let text = String(raw || '');
+    let meta = { mood: 'gentle', bpm: 104, thought: '能这样一直陪着你，真好。' };
+    const match = text.match(/<meta>([\s\S]*?)<\/meta>/i);
+    if (match) {
+      text = text.replace(match[0], '').trim();
+      try {
+        const parsed = JSON.parse(match[1].trim());
+        meta = { ...meta, ...parsed };
+      } catch {}
+    }
+
+    const fc = state.formatConfig || {};
+    const normalized = text.replace(/｜{2,3}|\|{2,3}/g, '|||');
+    let chunks = allowSplit
+      ? normalized.split('|||').map((s) => s.trim()).filter(Boolean)
+      : [text.trim()].filter(Boolean);
+
+    // 若开启了微信连发但模型忘了写 |||，智能按自然段落（把动作行与其后的台词粘合）拆成 2~3 条微信气泡！
+    if (allowSplit && chunks.length === 1 && chunks[0].length >= 36) {
+      const single = chunks[0];
+      const isPureActionLine = (line) => /^[（(【\[][^）)\]】\n]+[）)\]】]$/.test(line.trim());
+
+      // 优先按空行分段；若无空行则按单换行合并“动作+台词”成块
+      let rawBlocks = single.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+      if (rawBlocks.length === 1) {
+        const lines = single.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+        if (lines.length >= 2) {
+          rawBlocks = [];
+          for (let i = 0; i < lines.length; i++) {
+            if (isPureActionLine(lines[i]) && i + 1 < lines.length && !isPureActionLine(lines[i + 1])) {
+              rawBlocks.push(lines[i] + '\n' + lines[i + 1]);
+              i++;
+            } else {
+              rawBlocks.push(lines[i]);
+            }
+          }
+        }
+      } else {
+        // 如果某个空行分段只是纯动作行，把它跟下一段合在一起避免空台词气泡
+        const merged = [];
+        for (let i = 0; i < rawBlocks.length; i++) {
+          if (isPureActionLine(rawBlocks[i]) && i + 1 < rawBlocks.length) {
+            merged.push(rawBlocks[i] + '\n' + rawBlocks[i + 1]);
+            i++;
+          } else {
+            merged.push(rawBlocks[i]);
+          }
+        }
+        rawBlocks = merged;
+      }
+
+      if (rawBlocks.length >= 2) {
+        // 最多拆成 3~4 条，保持微信连发最舒服的节奏
+        if (rawBlocks.length > 4) {
+          chunks = [rawBlocks[0], rawBlocks[1], rawBlocks.slice(2).join('\n')];
+        } else {
+          chunks = rawBlocks;
+        }
+      }
+    }
+
+    // 仅在「一行动作一行台词 + 微信拆句」模式下，若单块内夹着第二段括号动作，也拆为独立气泡
+    if (allowSplit && (fc.layoutMode || 'lines') === 'lines') {
+      const refined = [];
+      chunks.forEach((chunk) => {
+        const midSplit = chunk.split(/(?=[（(【\[][^）)\]】\n]+[）)\]】])/g).map((s) => s.trim()).filter(Boolean);
+        if (midSplit.length > 1) {
+          midSplit.forEach((part) => refined.push(part));
+        } else {
+          refined.push(chunk);
+        }
+      });
+      chunks = refined;
+    }
+
+    const bubbles = chunks.map((c) => {
+      if ((fc.layoutMode || 'lines') === 'inline') {
+        return { action: '', speech: c };
+      }
+      const actMatch = c.match(/^([（(【\[][^）)\]】\n]+[）)\]】])\s*([\s\S]*)$/);
+      if (actMatch) return { action: actMatch[1].trim(), speech: actMatch[2].trim() };
+      return { action: '', speech: c };
+    }).filter((b) => b.action || b.speech);
+
+    return { bubbles: bubbles.length ? bubbles : [{ action: '', speech: text }], meta };
+  };
+
+  // ==================== 18C. 重写「继续说 ▶」：严格顺延法恩自己上一句，绝不回头重回用户上一句话！ ====================
+  window.continueAiSpeech = async function () {
+    ensureV6State();
+    const save = getCurrentSave();
+    const recentAi = [];
+    for (let i = save.messages.length - 1; i >= 0 && recentAi.length < 4; i--) {
+      const m = save.messages[i];
+      if (m.role === 'ai') {
+        const v = getBubbleVersionSlice(m);
+        recentAi.unshift([v.action, v.speech].filter(Boolean).join('\n'));
+      } else if (m.role === 'user') {
+        break;
+      }
+    }
+    const lastAiFull = recentAi.join('\n').trim();
+    const lastAiTail = lastAiFull.slice(-90);
+    const hist = getHistoryForLLM(state.api.shortMem || 20);
+    hist.push({
+      role: 'user',
+      text: `（【仅续写信号·对方未开口】：她正安静看着你没有插话。你刚才已经把她之前说的话回应完了，现在请你直接从你自己刚说完的最后一句话「${lastAiTail}」的尾音与动作状态往下自然接着说，补充接下来的动作、新念头或新话题。严禁回头重新回应她更早之前的话！严禁把你刚才说过的意思换种说法重说一遍！）`
+    });
+    const extraRule = `【继续说 · 严格顺延铁律（最高优先级）】：
+1. 你上面那条回复【已经完整回应过她之前的话了】！现在她没说话，在等你自己往下接着说。
+2. 【绝对禁止】回头去重复回答她更早之前说的那句话（绝不能像换一句/重说那样再回她一遍！）。
+3. 必须顺着你自己刚才最后一句「${lastAiTail}」的话尾、同一动作和情绪自然推进（例如补充一个后续小动作、顺口延伸一个新细节或追问下一件事）。`;
+    await window.requestAiReply('', extraRule, hist, { disableDraw: true });
+  };
+
+  // ==================== 18D. 语言模型 (LLM) 多渠道/多 Key 预设管理（支持备注 + 删除 + 一键秒切） ====================
+  const _origRenderApiConfigForm = window.renderApiConfigForm;
+  window.renderApiConfigForm = function () {
+    if (typeof _origRenderApiConfigForm === 'function') _origRenderApiConfigForm();
+    const presets = state.api?.presets || [];
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : presets[0];
+
+    const noteEl = document.getElementById('api-preset-note');
+    if (noteEl && active) {
+      noteEl.value = active.note || '';
+      setTimeout(() => window.autoGrowTextarea(noteEl, 100), 20);
+    }
+
+    const delBtn = document.getElementById('api-del-preset-btn');
+    if (delBtn) delBtn.classList.toggle('hidden', presets.length <= 1);
+
+    const chipsBox = document.getElementById('api-preset-chips');
+    if (chipsBox) {
+      chipsBox.innerHTML = presets.map((p) => {
+        const isAct = p.id === state.api.activePresetId;
+        const noteText = (p.note || '').trim();
+        const keyTail = p.apiKey && p.apiKey.length >= 6 ? `…${p.apiKey.slice(-4)}` : '';
+        const subHint = noteText || [p.model || '', keyTail].filter(Boolean).join(' ');
+        return `
+          <div class="api-preset-chip ${isAct ? 'active' : ''}" onclick="loadApiPreset('${escapeHtml(p.id)}')" title="${escapeHtml(p.name)}${noteText ? ' - ' + escapeHtml(noteText) : ''}">
+            <div style="display:flex;flex-direction:column;min-width:0;line-height:1.25">
+              <span class="truncate" style="max-width:130px">${isAct ? '✓ ' : ''}${escapeHtml(p.name)}</span>
+              ${subHint ? `<span class="api-preset-chip-note">${escapeHtml(subHint)}</span>` : ''}
+            </div>
+            ${presets.length > 1 ? `<button type="button" class="fmt-custom-chip-del" onclick="event.stopPropagation();deleteApiPresetById('${escapeHtml(p.id)}')" title="删除此渠道预设">×</button>` : ''}
+          </div>`;
+      }).join('');
+    }
+  };
+
+  const _origSaveApiConfig = window.saveApiConfig;
+  window.saveApiConfig = function () {
+    if (typeof _origSaveApiConfig === 'function') _origSaveApiConfig();
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
+    const noteEl = document.getElementById('api-preset-note');
+    if (active && noteEl) {
+      active.note = noteEl.value.trim();
+      saveState();
+      // 同步刷新胶囊上的备注预览，但不重设 textarea 焦点
+      const chipsBox = document.getElementById('api-preset-chips');
+      if (chipsBox) {
+        const presets = state.api?.presets || [];
+        chipsBox.innerHTML = presets.map((p) => {
+          const isAct = p.id === state.api.activePresetId;
+          const noteText = (p.note || '').trim();
+          const keyTail = p.apiKey && p.apiKey.length >= 6 ? `…${p.apiKey.slice(-4)}` : '';
+          const subHint = noteText || [p.model || '', keyTail].filter(Boolean).join(' ');
+          return `
+            <div class="api-preset-chip ${isAct ? 'active' : ''}" onclick="loadApiPreset('${escapeHtml(p.id)}')" title="${escapeHtml(p.name)}${noteText ? ' - ' + escapeHtml(noteText) : ''}">
+              <div style="display:flex;flex-direction:column;min-width:0;line-height:1.25">
+                <span class="truncate" style="max-width:130px">${isAct ? '✓ ' : ''}${escapeHtml(p.name)}</span>
+                ${subHint ? `<span class="api-preset-chip-note">${escapeHtml(subHint)}</span>` : ''}
+              </div>
+              ${presets.length > 1 ? `<button type="button" class="fmt-custom-chip-del" onclick="event.stopPropagation();deleteApiPresetById('${escapeHtml(p.id)}')" title="删除此渠道预设">×</button>` : ''}
+            </div>`;
+        }).join('');
+      }
+    }
+  };
+
+  window.confirmSaveNewPreset = function () {
+    const nameInp = document.getElementById('new-preset-name');
+    const noteInp = document.getElementById('new-preset-note');
+    const name = (nameInp?.value || '').trim();
+    if (!name) {
+      showToast('先给这套渠道预设起个名字哦（如：Polo低倍率 / 官站Key2）');
+      return;
+    }
+    const curNote = (noteInp?.value || document.getElementById('api-preset-note')?.value || '').trim();
+    const newItem = {
+      id: 'api-' + Date.now(),
+      name,
+      protocol: document.getElementById('api-protocol')?.value || 'openai',
+      baseUrl: (document.getElementById('api-base-url')?.value || '').trim(),
+      apiKey: (document.getElementById('api-key')?.value || '').trim(),
+      model: (document.getElementById('api-model')?.value || '').trim(),
+      note: curNote
+    };
+    if (!Array.isArray(state.api.presets)) state.api.presets = [];
+    state.api.presets.push(newItem);
+    state.api.activePresetId = newItem.id;
+    if (nameInp) nameInp.value = '';
+    if (noteInp) noteInp.value = '';
+    document.getElementById('new-preset-row')?.classList.add('hidden');
+    saveState();
+    window.renderApiConfigForm();
+    showToast(`已保存渠道预设「${name}」，以后点一下即可秒切 ✨`);
+  };
+
+  window.deleteApiPresetById = function (id) {
+    const list = state.api?.presets || [];
+    if (list.length <= 1) {
+      showToast('至少要保留 1 个渠道预设哦～');
+      return;
+    }
+    const target = list.find((p) => p.id === id);
+    if (!target) return;
+    if (!confirm(`确定删除渠道预设「${target.name}」吗？`)) return;
+    state.api.presets = list.filter((p) => p.id !== id);
+    if (state.api.activePresetId === id) {
+      state.api.activePresetId = state.api.presets[0].id;
+    }
+    saveState();
+    window.renderApiConfigForm();
+    showToast(`已删除预设「${target.name}」🗑️`);
+  };
+
+  window.deleteCurrentApiPreset = function () {
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
+    if (active) window.deleteApiPresetById(active.id);
   };
 
   // ==================== 19. 主动问候 + 自动写日记 + handleUserSend 挂钩（发送后复位多行框高度） ====================
