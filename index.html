@@ -4083,9 +4083,20 @@ html, body, #app-shell {
               <label class="field-label">接口地址 Base URL（Gemini 官站可留默认）</label>
               <input id="api-base-url" oninput="saveApiConfig()" class="field-input" placeholder="如：https://api.your-relay.com/v1" />
             </div>
-            <div>
-              <label class="field-label">API Key（仅保存在你的手机本地）</label>
+            <div class="stack-xs">
+              <div class="row-between">
+                <label class="field-label" style="margin:0">API Key（仅保存在你的手机本地）</label>
+                <button type="button" onclick="toggleAddChannelKeyBox()" class="mini-pill-btn neutral" style="padding:2px 9px;font-size:10.5px">+ 添加 Key</button>
+              </div>
               <input id="api-key" type="password" oninput="saveApiConfig()" class="field-input" placeholder="sk-... 或 AIza..." />
+              <div id="api-add-key-box" class="card-soft hidden stack-xs" style="padding:8px 10px">
+                <input id="api-new-key-note" class="field-input" placeholder="备注（如：低倍率 / 官转分组 / 备用2）" style="font-size:11px;padding:6px 9px" />
+                <div style="display:flex;gap:6px">
+                  <input id="api-new-key-val" type="password" class="field-input" placeholder="粘贴该分组的 API Key（留空则存上方当前 Key）" style="font-size:11px;padding:6px 9px" />
+                  <button type="button" onclick="addChannelApiKey()" class="btn-primary" style="flex-shrink:0;padding:6px 12px;font-size:11px">保存</button>
+                </div>
+              </div>
+              <div id="api-key-chips" class="api-preset-chips"></div>
             </div>
             <div>
               <label class="field-label">模型名称（可点下方一键拉取，也可手填）</label>
@@ -4099,20 +4110,9 @@ html, body, #app-shell {
               <button onclick="testApiConnection()" class="btn-primary">⚡ 测试主模型</button>
               <button onclick="toggleNewPresetBox()" class="btn-ghost">+ 另存为新预设</button>
             </div>
-            <div>
-              <label class="field-label">📝 渠道与 Key 备注（随预设自动保存，方便区分分组与 Key）</label>
-              <textarea id="api-preset-note" rows="1" oninput="autoGrowTextarea(this, 100);saveApiConfig()" class="field-textarea auto-grow-ta" placeholder="如：Polo低倍率分组 · Key尾号88a · 日常聊天专用" style="font-size:11px;min-height:34px"></textarea>
-            </div>
-            <div>
-              <div class="field-label" style="margin-bottom:4px">⚡ 已存渠道 / Key 快捷切换（点一下秒切，点 × 可删）</div>
-              <div id="api-preset-chips" class="api-preset-chips"></div>
-            </div>
-            <div id="new-preset-row" class="hidden stack-xs">
-              <div style="display:flex;gap:6px">
-                <input id="new-preset-name" class="field-input" placeholder="预设名（如：Polo低倍率 / 官站Key2）" />
-                <button type="button" onclick="confirmSaveNewPreset()" class="btn-primary" style="flex-shrink:0;padding:6px 12px">保存</button>
-              </div>
-              <input id="new-preset-note" class="field-input" placeholder="备注（可选：如 分组名 / Key尾号 / 用途）" style="font-size:11px" />
+            <div id="new-preset-row" class="hidden" style="display:flex;gap:6px">
+              <input id="new-preset-name" class="field-input" placeholder="输入预设名（如：备用中转）" />
+              <button onclick="confirmSaveNewPreset()" class="btn-soft" style="flex-shrink:0">保存</button>
             </div>
             <div id="api-test-status" style="font-size:11px;color:var(--text-sub)"></div>
           </div>
@@ -14522,98 +14522,119 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     await window.requestAiReply('', extraRule, hist, { disableDraw: true });
   };
 
-  // ==================== 18D. 语言模型 (LLM) 多渠道/多 Key 预设管理（支持备注 + 删除 + 一键秒切） ====================
+  // ==================== 18D. 语言模型 (LLM)：同渠道多 Key 快捷切换（备注 + 删除）+ 预设删除键 ====================
+  function renderChannelKeyChips() {
+    const chipsBox = document.getElementById('api-key-chips');
+    if (!chipsBox) return;
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
+    if (!active) { chipsBox.innerHTML = ''; return; }
+    if (!Array.isArray(active.keys)) active.keys = [];
+    if (!active.keys.length) {
+      chipsBox.innerHTML = '';
+      return;
+    }
+    const curKey = (active.apiKey || '').trim();
+    chipsBox.innerHTML = active.keys.map((k) => {
+      const isAct = curKey && k.key === curKey;
+      const tail = k.key && k.key.length >= 6 ? `…${k.key.slice(-4)}` : '';
+      return `
+        <div class="api-preset-chip ${isAct ? 'active' : ''}" onclick="selectChannelApiKey('${escapeHtml(k.id)}')" title="点击切换为此 Key">
+          <div style="display:flex;flex-direction:column;min-width:0;line-height:1.25">
+            <span class="truncate" style="max-width:140px">${isAct ? '✓ ' : '🔑 '}${escapeHtml(k.label || '未命名Key')}</span>
+            ${tail ? `<span class="api-preset-chip-note">${escapeHtml(tail)}</span>` : ''}
+          </div>
+          <button type="button" class="fmt-custom-chip-del" onclick="event.stopPropagation();deleteChannelApiKey('${escapeHtml(k.id)}')" title="删除此 Key">×</button>
+        </div>`;
+    }).join('');
+  }
+
   const _origRenderApiConfigForm = window.renderApiConfigForm;
   window.renderApiConfigForm = function () {
     if (typeof _origRenderApiConfigForm === 'function') _origRenderApiConfigForm();
     const presets = state.api?.presets || [];
-    const active = typeof getActivePreset === 'function' ? getActivePreset() : presets[0];
-
-    const noteEl = document.getElementById('api-preset-note');
-    if (noteEl && active) {
-      noteEl.value = active.note || '';
-      setTimeout(() => window.autoGrowTextarea(noteEl, 100), 20);
-    }
-
     const delBtn = document.getElementById('api-del-preset-btn');
     if (delBtn) delBtn.classList.toggle('hidden', presets.length <= 1);
-
-    const chipsBox = document.getElementById('api-preset-chips');
-    if (chipsBox) {
-      chipsBox.innerHTML = presets.map((p) => {
-        const isAct = p.id === state.api.activePresetId;
-        const noteText = (p.note || '').trim();
-        const keyTail = p.apiKey && p.apiKey.length >= 6 ? `…${p.apiKey.slice(-4)}` : '';
-        const subHint = noteText || [p.model || '', keyTail].filter(Boolean).join(' ');
-        return `
-          <div class="api-preset-chip ${isAct ? 'active' : ''}" onclick="loadApiPreset('${escapeHtml(p.id)}')" title="${escapeHtml(p.name)}${noteText ? ' - ' + escapeHtml(noteText) : ''}">
-            <div style="display:flex;flex-direction:column;min-width:0;line-height:1.25">
-              <span class="truncate" style="max-width:130px">${isAct ? '✓ ' : ''}${escapeHtml(p.name)}</span>
-              ${subHint ? `<span class="api-preset-chip-note">${escapeHtml(subHint)}</span>` : ''}
-            </div>
-            ${presets.length > 1 ? `<button type="button" class="fmt-custom-chip-del" onclick="event.stopPropagation();deleteApiPresetById('${escapeHtml(p.id)}')" title="删除此渠道预设">×</button>` : ''}
-          </div>`;
-      }).join('');
-    }
+    renderChannelKeyChips();
   };
 
   const _origSaveApiConfig = window.saveApiConfig;
   window.saveApiConfig = function () {
     if (typeof _origSaveApiConfig === 'function') _origSaveApiConfig();
-    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
-    const noteEl = document.getElementById('api-preset-note');
-    if (active && noteEl) {
-      active.note = noteEl.value.trim();
-      saveState();
-      // 同步刷新胶囊上的备注预览，但不重设 textarea 焦点
-      const chipsBox = document.getElementById('api-preset-chips');
-      if (chipsBox) {
-        const presets = state.api?.presets || [];
-        chipsBox.innerHTML = presets.map((p) => {
-          const isAct = p.id === state.api.activePresetId;
-          const noteText = (p.note || '').trim();
-          const keyTail = p.apiKey && p.apiKey.length >= 6 ? `…${p.apiKey.slice(-4)}` : '';
-          const subHint = noteText || [p.model || '', keyTail].filter(Boolean).join(' ');
-          return `
-            <div class="api-preset-chip ${isAct ? 'active' : ''}" onclick="loadApiPreset('${escapeHtml(p.id)}')" title="${escapeHtml(p.name)}${noteText ? ' - ' + escapeHtml(noteText) : ''}">
-              <div style="display:flex;flex-direction:column;min-width:0;line-height:1.25">
-                <span class="truncate" style="max-width:130px">${isAct ? '✓ ' : ''}${escapeHtml(p.name)}</span>
-                ${subHint ? `<span class="api-preset-chip-note">${escapeHtml(subHint)}</span>` : ''}
-              </div>
-              ${presets.length > 1 ? `<button type="button" class="fmt-custom-chip-del" onclick="event.stopPropagation();deleteApiPresetById('${escapeHtml(p.id)}')" title="删除此渠道预设">×</button>` : ''}
-            </div>`;
-        }).join('');
-      }
+    renderChannelKeyChips();
+  };
+
+  window.toggleAddChannelKeyBox = function () {
+    const box = document.getElementById('api-add-key-box');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      document.getElementById('api-new-key-note')?.focus();
     }
   };
 
-  window.confirmSaveNewPreset = function () {
-    const nameInp = document.getElementById('new-preset-name');
-    const noteInp = document.getElementById('new-preset-note');
-    const name = (nameInp?.value || '').trim();
-    if (!name) {
-      showToast('先给这套渠道预设起个名字哦（如：Polo低倍率 / 官站Key2）');
+  window.addChannelApiKey = function () {
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
+    if (!active) return;
+    const noteInp = document.getElementById('api-new-key-note');
+    const valInp = document.getElementById('api-new-key-val');
+    const label = (noteInp?.value || '').trim();
+    const keyVal = (valInp?.value || document.getElementById('api-key')?.value || '').trim();
+    if (!keyVal) {
+      showToast('请先粘贴一个 API Key 哦～');
       return;
     }
-    const curNote = (noteInp?.value || document.getElementById('api-preset-note')?.value || '').trim();
-    const newItem = {
-      id: 'api-' + Date.now(),
-      name,
-      protocol: document.getElementById('api-protocol')?.value || 'openai',
-      baseUrl: (document.getElementById('api-base-url')?.value || '').trim(),
-      apiKey: (document.getElementById('api-key')?.value || '').trim(),
-      model: (document.getElementById('api-model')?.value || '').trim(),
-      note: curNote
-    };
-    if (!Array.isArray(state.api.presets)) state.api.presets = [];
-    state.api.presets.push(newItem);
-    state.api.activePresetId = newItem.id;
-    if (nameInp) nameInp.value = '';
+    if (!Array.isArray(active.keys)) active.keys = [];
+    // 若当前已有正在用的 Key 且还没收进列表，顺手先帮她存成“原默认Key”，免得切完找不到
+    const prevKey = (active.apiKey || '').trim();
+    if (prevKey && prevKey !== keyVal && !active.keys.some((x) => x.key === prevKey)) {
+      active.keys.push({ id: 'k-orig-' + Date.now(), label: '原默认Key', key: prevKey });
+    }
+    const existing = active.keys.find((x) => x.key === keyVal);
+    const finalLabel = label || `分组Key #${active.keys.length + 1}`;
+    if (existing) {
+      existing.label = finalLabel;
+    } else {
+      active.keys.push({ id: 'k-' + Date.now(), label: finalLabel, key: keyVal });
+    }
+    active.apiKey = keyVal;
+    const keyInput = document.getElementById('api-key');
+    if (keyInput) keyInput.value = keyVal;
     if (noteInp) noteInp.value = '';
-    document.getElementById('new-preset-row')?.classList.add('hidden');
+    if (valInp) valInp.value = '';
+    document.getElementById('api-add-key-box')?.classList.add('hidden');
     saveState();
-    window.renderApiConfigForm();
-    showToast(`已保存渠道预设「${name}」，以后点一下即可秒切 ✨`);
+    renderChannelKeyChips();
+    showToast(`已保存并切换到 Key「${finalLabel}」🔑`);
+  };
+
+  window.selectChannelApiKey = function (keyId) {
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
+    if (!active || !Array.isArray(active.keys)) return;
+    const target = active.keys.find((x) => x.id === keyId);
+    if (!target) return;
+    active.apiKey = target.key;
+    const keyInput = document.getElementById('api-key');
+    if (keyInput) keyInput.value = target.key;
+    saveState();
+    renderChannelKeyChips();
+    showToast(`已切换到「${target.label}」🔑`);
+  };
+
+  window.deleteChannelApiKey = function (keyId) {
+    const active = typeof getActivePreset === 'function' ? getActivePreset() : null;
+    if (!active || !Array.isArray(active.keys)) return;
+    const target = active.keys.find((x) => x.id === keyId);
+    if (!target) return;
+    if (!confirm(`确定删除 Key「${target.label}」吗？`)) return;
+    active.keys = active.keys.filter((x) => x.id !== keyId);
+    if ((active.apiKey || '').trim() === target.key && active.keys.length) {
+      active.apiKey = active.keys[0].key;
+      const keyInput = document.getElementById('api-key');
+      if (keyInput) keyInput.value = active.apiKey;
+    }
+    saveState();
+    renderChannelKeyChips();
+    showToast(`已删除 Key「${target.label}」🗑️`);
   };
 
   window.deleteApiPresetById = function (id) {
