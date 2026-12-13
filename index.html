@@ -3171,6 +3171,162 @@ html, body, #app-shell {
   max-width: 100%;
 }
 
+/* ==================== 2.1.8 新增：分页加载 / 存档锁定 / 格式预设删除 / 拍立得时间分类与删废图 ==================== */
+.chat-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 10px;
+}
+.chat-load-more-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(200, 120, 150, 0.12);
+}
+.chat-load-more-btn:active { transform: scale(0.97); }
+
+.save-pin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-left: 5px;
+  flex-shrink: 0;
+}
+.save-pin-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-soft);
+  color: var(--text-sub);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.save-pin-btn.pinned {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.fmt-del-top-btn {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fff0f3;
+  color: #c93b5b;
+  border: 1px solid #f4b8c7;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.fmt-custom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.fmt-custom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  color: var(--text-main);
+}
+.fmt-custom-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.fmt-custom-chip-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(201, 59, 91, 0.14);
+  color: #c93b5b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pol-ym-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 6px;
+}
+.pol-ym-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pol-ym-chip.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border-color: transparent;
+  font-weight: 700;
+}
+.pol-month-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  margin-top: 4px;
+  border-radius: 10px;
+  background: var(--bg-surface-soft);
+  border-left: 3px solid var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+.pol-hist-thumb { position: relative; }
+.pol-hist-del-btn {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(201, 59, 91, 0.92);
+  color: #fff;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  border: 1.5px solid #fff;
+  cursor: pointer;
+  z-index: 3;
+}
+
+
 </style>
 </head>
 <body>
@@ -4374,9 +4530,12 @@ html, body, #app-shell {
               </div>
               <input id="pro-capture-turns" type="range" min="0" max="60" step="5" value="15" oninput="saveAutoCaptureTurns(this.value)" class="otome-slider" />
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed var(--border-soft)">
-              <span style="font-size:10.5px;color:var(--text-sub)">Android App 原生顶部横幅提醒</span>
-              <button type="button" onclick="testNativeBanner()" class="btn-soft" style="padding:5px 11px;font-size:11px;white-space:nowrap">🔔 测试顶部横幅</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed var(--border-soft)">
+              <span style="font-size:10.5px;color:var(--text-sub)">Android App 原生顶部横幅（闹钟级防延迟）</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" onclick="requestAndroidBatteryExempt()" class="btn-soft" style="padding:5px 9px;font-size:10.5px;white-space:nowrap">⚡ 关闭省电防延迟</button>
+                <button type="button" onclick="testNativeBanner()" class="btn-soft" style="padding:5px 10px;font-size:10.5px;white-space:nowrap">🔔 测试横幅</button>
+              </div>
             </div>
             <div class="stack-xs" style="padding:10px;border-radius:14px;background:rgba(255,244,248,0.72);border:1px solid var(--border-soft);margin-top:4px">
               <div class="row-between">
@@ -4384,7 +4543,7 @@ html, body, #app-shell {
                 <span id="ios-push-status-tag" style="font-size:10.5px;color:var(--text-sub)">未开启</span>
               </div>
               <div style="font-size:10.5px;color:var(--text-sub);line-height:1.5">
-                iPhone 需先用 Safari「添加到主屏幕」，再从桌面图标打开并填入你的免费 Cloudflare 推送地址即可锁屏收横幅。
+                iPhone 需先用 Safari「添加到主屏幕」，再从桌面图标打开并填入 Cloudflare 推送地址（建议把 Worker 的 Cron 设为每分钟 <code>* * * * *</code>，锁屏零延迟）。
               </div>
               <input id="ios-push-worker-url" type="url" class="field-input" placeholder="填入 Worker 地址，如 https://fy-push.xxx.workers.dev" onchange="saveIosPushWorkerUrl(this.value)" />
               <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -4525,7 +4684,10 @@ html, body, #app-shell {
           <div class="card stack-sm">
             <div class="card-title">
               <span>🎭 对话格式工坊（排版与连发节奏）</span>
-              <select id="fmt-preset-select" onchange="loadFormatPreset(this.value)" class="field-select" style="width:auto;padding:4px 8px;font-size:10.5px"></select>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+                <select id="fmt-preset-select" onchange="loadFormatPreset(this.value)" class="field-select" style="width:auto;max-width:155px;padding:4px 8px;font-size:10.5px"></select>
+                <button type="button" id="fmt-del-preset-top-btn" onclick="deleteCurrentFormatPreset()" class="fmt-del-top-btn hidden" title="删除当前自定义预设">🗑️ 删除</button>
+              </div>
             </div>
             <div>
               <label class="field-label">微信连发时的动作策略（留足余地，不强行截断）</label>
@@ -4563,9 +4725,10 @@ html, body, #app-shell {
                 <span style="font-weight:700;color:var(--accent-strong)">✍️ 自定义示范格式 & 举例样板</span>
                 <button id="fmt-del-preset-btn" onclick="deleteCurrentFormatPreset()" class="hidden" style="color:var(--text-muted);font-size:10px;cursor:pointer">删除当前自定义</button>
               </div>
-              <input id="fmt-rule-note" oninput="saveFormatConfig()" class="field-input" placeholder="格式补充规则（如：口语短句、少用感叹号、动作放台词前）" style="font-size:11px" />
-              <textarea id="fmt-skeleton" oninput="saveFormatConfig()" rows="2" class="field-textarea" placeholder="示范格式骨架（可用 ||| 标出拆句位置，如：（微动作）第一句台词 ||| 第二句追问）" style="font-size:11px"></textarea>
-              <textarea id="fmt-examples" oninput="saveFormatConfig()" rows="3" class="field-textarea" placeholder="举例句子（填入 1~2 段你最喜欢的法恩回复原话，AI 会直接模仿这个节奏与排版）" style="font-size:11px"></textarea>
+              <textarea id="fmt-rule-note" rows="2" oninput="autoGrowTextarea(this, 140);saveFormatConfig()" class="field-textarea auto-grow-ta" placeholder="格式补充规则（自动换行：如口语短句、少用感叹号、动作放台词前）" style="font-size:11px"></textarea>
+              <textarea id="fmt-skeleton" oninput="autoGrowTextarea(this, 180);saveFormatConfig()" rows="2" class="field-textarea auto-grow-ta" placeholder="示范格式骨架（可用 ||| 标出拆句位置，如：（微动作）第一句台词 ||| 第二句追问）" style="font-size:11px"></textarea>
+              <textarea id="fmt-examples" oninput="autoGrowTextarea(this, 220);saveFormatConfig()" rows="3" class="field-textarea auto-grow-ta" placeholder="举例句子（填入 1~2 段你最喜欢的法恩回复原话，AI 会直接模仿这个节奏与排版）" style="font-size:11px"></textarea>
+              <div id="fmt-custom-chips" class="fmt-custom-chips"></div>
               <div style="display:flex;gap:6px">
                 <input id="fmt-new-name" class="field-input" placeholder="起个预设名保存（如：日常拉扯微信风）" style="padding:6px 8px;font-size:11px" />
                 <button onclick="saveAsCustomFormatPreset()" class="btn-soft" style="flex-shrink:0;padding:6px 10px;font-size:11px">存为预设</button>
@@ -4585,7 +4748,7 @@ html, body, #app-shell {
               </div>
               <div style="display:flex;gap:5px">
                 <button type="button" onclick="openAnnualArchiveModal()" class="mini-pill-btn neutral">🕯️ 岁时年鉴</button>
-                <button type="button" onclick="generateStageMemorySummary(homeSummaryCycle, false)" class="mini-pill-btn confirm">✨ 立即总结</button>
+                <button type="button" id="btn-home-stage-sum" onclick="generateStageMemorySummary('home', false)" class="mini-pill-btn confirm">✨ 立即总结</button>
               </div>
             </div>
             <div id="home-stage-sum-text" class="font-hand" style="font-size:13.5px;line-height:1.65;color:var(--text-main);white-space:pre-wrap"></div>
@@ -4912,7 +5075,7 @@ html, body, #app-shell {
               <button type="button" id="book-sum-half" onclick="switchSummaryCycle('book','half')" class="mini-pill-btn confirm">🌓 半月小结</button>
               <button type="button" id="book-sum-month" onclick="switchSummaryCycle('book','month')" class="mini-pill-btn neutral">🌕 整月总结</button>
             </div>
-            <button type="button" onclick="generateStageMemorySummary(bookSummaryCycle, false)" class="mini-pill-btn confirm">✨ 立即总结</button>
+            <button type="button" id="btn-book-stage-sum" onclick="generateStageMemorySummary('book', false)" class="mini-pill-btn confirm">✨ 立即总结</button>
           </div>
           <div id="book-sum-text" class="font-hand" style="font-size:13.5px;line-height:1.68;white-space:pre-wrap"></div>
         </div>
@@ -10030,7 +10193,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           : '';
         return `
           <div class="chat-ai-drawing-card" onclick="event.stopPropagation()">
-            <img src="${curSrc}" alt="法恩的画" onclick="openLightbox('${curSrc}')" style="cursor:zoom-in" />
+            <img loading="lazy" decoding="async" src="${curSrc}" alt="法恩的画" onclick="openLightbox('${curSrc}')" style="cursor:zoom-in" />
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 9px;flex-wrap:wrap">
               <span style="font-size:10px;color:var(--accent-strong);font-weight:600">🎨 ${escapeHtml(state.faenProfile.name || '法恩')}亲手画给你的</span>
               <div style="display:flex;align-items:center;gap:6px">${pager}${redrawBtn}</div>
@@ -10038,15 +10201,30 @@ window.addEventListener('DOMContentLoaded', async () => {
           </div>`;
       }
       if (a.isSticker) {
-        return `<img class="chat-sticker-img" src="${a.content}" onclick="event.stopPropagation();openLightbox('${a.content}')" alt="表情包" />`;
+        return `<img loading="lazy" decoding="async" class="chat-sticker-img" src="${a.content}" onclick="event.stopPropagation();openLightbox('${a.content}')" alt="表情包" />`;
       }
       if (a.isImg) {
-        return `<img class="chat-photo-img" src="${a.content}" onclick="event.stopPropagation();openLightbox('${a.content}')" alt="照片" />`;
+        return `<img loading="lazy" decoding="async" class="chat-photo-img" src="${a.content}" onclick="event.stopPropagation();openLightbox('${a.content}')" alt="照片" />`;
       }
       return `<span style="font-size:48px;line-height:1.15">${escapeHtml(a.content)}</span>`;
     });
     return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:${role === 'ai' ? '6px' : '0'};margin-bottom:${role === 'user' ? '4px' : '0'}">${blocks.join('')}</div>`;
   }
+
+  let chatRenderLimit = 60;
+  let chatRenderSaveId = '';
+
+  window.loadMoreChatMessages = function () {
+    const container = document.getElementById('chat-container');
+    const prevHeight = container ? container.scrollHeight : 0;
+    const prevTop = container ? container.scrollTop : 0;
+    chatRenderLimit += 50;
+    window.renderChatMessages({ preserveScroll: true });
+    if (container) {
+      const diff = container.scrollHeight - prevHeight;
+      if (diff > 0) container.scrollTop = prevTop + diff;
+    }
+  };
 
   window.renderChatMessages = function (opts = {}) {
     ensureV6State();
@@ -10057,11 +10235,21 @@ window.addEventListener('DOMContentLoaded', async () => {
     suppressNextScrollBottom = false;
 
     const save = getCurrentSave();
+    if (chatRenderSaveId !== save.id) {
+      chatRenderSaveId = save.id;
+      chatRenderLimit = 60;
+    }
     const style = state.ui.chatStyle || 'classic';
+    const totalCount = save.messages.length;
+    const startIdx = Math.max(0, totalCount - chatRenderLimit);
+    const hiddenCount = startIdx;
 
     let headerHtml = `<div class="chat-time-divider">${escapeHtml(save.title)}</div>`;
-    if (save.opening) {
+    if (save.opening && startIdx === 0) {
       headerHtml += `<div class="card-soft font-serif" style="margin:2px auto 8px;max-width:92%;padding:8px 12px;font-size:11.5px;line-height:1.55;color:var(--text-sub);border-left:3px solid var(--accent)">📖 <strong>开篇情境：</strong>${escapeHtml(save.opening)}</div>`;
+    }
+    if (hiddenCount > 0) {
+      headerHtml += `<div class="chat-load-more-wrap"><button type="button" class="chat-load-more-btn" onclick="loadMoreChatMessages()">⬆️ 加载更早消息（还有 ${hiddenCount} 条 · 省内存防卡顿）</button></div>`;
     }
     container.innerHTML = headerHtml;
 
@@ -10078,6 +10266,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     save.messages.forEach((m, idx) => {
       if (!m.id) m.id = `msg-${idx}-${m.timestamp || Date.now()}`;
+      if (idx < startIdx) return;
       const curTs = m.timestamp || 0;
       if (curTs && (prevTimestamp === 0 || curTs - prevTimestamp >= 5 * 60 * 1000)) {
         const tsDiv = document.createElement('div');
@@ -10415,40 +10604,99 @@ window.addEventListener('DOMContentLoaded', async () => {
     _origSwitchVersion(idx, delta, showTip);
   };
 
-  const _origRerollMessage = window.rerollMessage;
+  const REROLL_ANGLES = [
+    '从更细腻的当下微动作与低声哄慰切入，语气自然松弛、换一套全新措辞',
+    '换个略带拉扯感、微逗或轻声调侃的新切入角度，节奏更鲜活有呼吸感',
+    '放慢节奏，用更克制深情、把情绪藏在细节里的全新方式重新表达',
+    '用更贴近真实日常的口语反应重新开口，换一个完全不同的开场与收尾',
+    '换一个稍微偏执粘人一点、更直白袒露心意的新视角重新回应'
+  ];
+
   window.rerollMessage = async function (idx) {
     const save = getCurrentSave();
     const targetMsg = save.messages[idx];
-    const targetGroupId = targetMsg?.groupId || null;
+    if (!targetMsg || targetMsg.role !== 'ai') return;
+    const groupIndices = getGroupIndices(save, idx);
+    const firstIdx = groupIndices[0];
+    const targetGroupId = targetMsg.groupId || null;
+    const normVers = getNormalizedGroupVersions(targetMsg);
+
     // 方案2：重说只换台词，先快照该组里已画好的图，重说后稳稳保留不动！
     const savedDrawings = [];
-    if (targetMsg) {
-      const groupMsgs = targetGroupId
-        ? save.messages.filter((m) => m.role === 'ai' && m.groupId === targetGroupId)
-        : [targetMsg];
-      groupMsgs.forEach((gm) => {
-        (gm.attachments || []).forEach((a) => {
-          if (a && a.isAiDrawing) savedDrawings.push(JSON.parse(JSON.stringify(a)));
-        });
+    const groupMsgs = targetGroupId
+      ? save.messages.filter((m) => m.role === 'ai' && m.groupId === targetGroupId)
+      : [targetMsg];
+    groupMsgs.forEach((gm) => {
+      (gm.attachments || []).forEach((a) => {
+        if (a && a.isAiDrawing) savedDrawings.push(JSON.parse(JSON.stringify(a)));
       });
-    }
+    });
+
     if (idx < save.messages.length - 3) suppressNextScrollBottom = true;
-    await _origRerollMessage(idx);
-    if (savedDrawings.length) {
-      const postGroup = targetGroupId
-        ? save.messages.filter((m) => m.role === 'ai' && m.groupId === targetGroupId)
-        : (save.messages[idx] ? [save.messages[idx]] : []);
-      const host = postGroup[postGroup.length - 1] || save.messages[Math.min(idx, save.messages.length - 1)];
-      if (host && host.role === 'ai') {
-        if (!Array.isArray(host.attachments)) host.attachments = [];
-        const hasAny = host.attachments.some((a) => a && a.isAiDrawing);
-        if (!hasAny) {
-          host.attachments.push(...savedDrawings);
-          saveState();
-          window.renderChatMessages({ preserveScroll: true });
-        }
-      }
+    const statusEl = document.getElementById('status-text');
+    if (statusEl) statusEl.textContent = '正在换一种全新说法...';
+
+    // 真正全新重说：绝不把旧回复全文塞进 Prompt 避免模型锚定改写，改用全新视角 + 轻微提高温度
+    const angleHint = REROLL_ANGLES[normVers.length % REROLL_ANGLES.length];
+    const prevLeadSnippets = normVers
+      .slice(-3)
+      .map((vg) => {
+        const firstB = Array.isArray(vg) ? vg[0] : vg;
+        return String(firstB?.speech || firstB?.action || '').replace(/\s+/g, '').slice(0, 10);
+      })
+      .filter(Boolean);
+    const avoidLead = prevLeadSnippets.length
+      ? `（换个全新的开头，不要再用「${prevLeadSnippets.join(' / ')}」起句）`
+      : '';
+
+    let newGroupBubbles;
+    let parsedMeta = null;
+    const origTemp = state.api.temp;
+    try {
+      const hist = getHistoryForLLM(state.api.shortMem || 20, firstIdx);
+      const extraPrompt = `【全新重说 · 独立新版本 #${normVers.length + 1}】：请完全忘掉之前可能说过的任何版本，基于上面的对话上下文，重新给出一次**截然不同**的自然回复！
+【本次全新切入方向】：${angleHint}。${avoidLead}
+【硬要求】：保持角色人设与称呼，动作、句式、情绪落点必须全部重新构思，不要在旧句上小修小补。`;
+      state.api.temp = Math.min(1.08, (Number(origTemp) || 0.85) + 0.14);
+      const raw = await callLLM(buildSystemPrompt(extraPrompt, state.api.splitBubbles), hist);
+      const parsed = parseAiOutput(raw, state.api.splitBubbles);
+      newGroupBubbles = parsed.bubbles;
+      parsedMeta = parsed;
+    } catch (err) {
+      if (err.message !== 'NO_API_KEY') showToast('重说请求异常：' + err.message);
+      const alts = [
+        [{ action: '（指腹轻轻蹭过你的发尾，唇角带了点无奈的笑意）', speech: '怎么了？刚刚那句没说到你心坎里，那我换个方式再哄一遍。' }],
+        [{ action: '（微微俯身凑近了些，目光一直没离开你）', speech: '别急，我就在这儿呢，你想听什么我都好好跟你说。' }],
+        [{ action: '（顺手把你往怀里带了带，声音放得很轻）', speech: '乖，别皱眉了，有什么事慢慢告诉我。' }]
+      ];
+      newGroupBubbles = alts[normVers.length % alts.length];
+    } finally {
+      state.api.temp = origTemp;
     }
+
+    normVers.push(newGroupBubbles);
+    const nextV = normVers.length - 1;
+    const template = save.messages[firstIdx];
+    const rebuilt = newGroupBubbles.map((_, k) => ({
+      ...template,
+      id: 'a-' + Date.now() + '-' + k,
+      groupId: template.groupId || ('grp-' + Date.now()),
+      groupIndex: k,
+      vidx: nextV,
+      versions: normVers,
+      thought: (parsedMeta && parsedMeta.thought) ? parsedMeta.thought : template.thought,
+      bpm: (parsedMeta && parsedMeta.bpm) ? parsedMeta.bpm : template.bpm,
+      mood: (parsedMeta && parsedMeta.mood) ? parsedMeta.mood : template.mood,
+      attachments: []
+    }));
+    if (savedDrawings.length && rebuilt.length) {
+      rebuilt[rebuilt.length - 1].attachments = savedDrawings;
+    }
+    save.messages.splice(firstIdx, groupIndices.length, ...rebuilt);
+    saveState();
+    window.renderChatMessages({ preserveScroll: idx < save.messages.length - 3 });
+    if (statusEl) statusEl.textContent = '点击头像进角色中心';
+    showToast(`已全新重说第 ${nextV + 1} 版回复 ✨`);
   };
 
   window.switchChatDrawing = function (msgIdx, attIdx, delta) {
@@ -10550,14 +10798,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     const save = getCurrentSave();
     if (!drop) return;
     const hits = [];
+    const hitIdSet = new Set();
 
-    document.querySelectorAll('#chat-container .chat-item').forEach((el) => {
-      const msgId = el.dataset.msgId;
-      const m = save.messages.find((x) => x.id === msgId);
-      if (!m || (m.role !== 'user' && m.role !== 'ai')) {
-        el.classList.toggle('dimmed', !!(q || activeHistoryDate));
-        return;
-      }
+    // 扫描完整存档消息（包括尚未展开的更早分页消息），彻底不漏任何一条！
+    (save.messages || []).forEach((m, idx) => {
+      if (!m || (m.role !== 'user' && m.role !== 'ai')) return;
+      if (!m.id) m.id = `msg-${idx}-${m.timestamp || Date.now()}`;
       const mDate = getMsgDateStr(m);
       const v = m.role === 'ai' ? getBubbleVersionSlice(m) : null;
       const content = m.role === 'user'
@@ -10567,9 +10813,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       const dateMatch = !activeHistoryDate || mDate === activeHistoryDate;
       const kwMatch = !q || content.toLowerCase().includes(q);
       const hit = dateMatch && kwMatch;
-      el.classList.toggle('dimmed', (q || activeHistoryDate) ? !hit : false);
 
       if ((q || activeHistoryDate) && hit) {
+        hitIdSet.add(m.id);
         hits.push({
           msgId: m.id,
           who: m.role === 'ai' ? (state.faenProfile.name || '法恩') : (state.myProfile.name || '我'),
@@ -10578,6 +10824,11 @@ window.addEventListener('DOMContentLoaded', async () => {
           text: content
         });
       }
+    });
+
+    document.querySelectorAll('#chat-container .chat-item').forEach((el) => {
+      const msgId = el.dataset.msgId;
+      el.classList.toggle('dimmed', (q || activeHistoryDate) ? !hitIdSet.has(msgId) : false);
     });
 
     const cntEl = document.getElementById('search-count');
@@ -10614,6 +10865,18 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (state.ui?.chatStyle === 'curtain' && state.ui?.curtainSnap === 'art') {
       state.ui.curtainSnap = 'mid';
       applyChatStyleUI();
+    }
+
+    const save = getCurrentSave();
+    const targetIdx = (save.messages || []).findIndex((x) => x && x.id === msgId);
+    if (targetIdx < 0) {
+      showToast('该消息已被回溯或删除');
+      return;
+    }
+    const neededLimit = save.messages.length - targetIdx + 10;
+    if (neededLimit > chatRenderLimit) {
+      chatRenderLimit = neededLimit;
+      window.renderChatMessages({ preserveScroll: true });
     }
 
     const container = document.getElementById('chat-container');
@@ -10993,79 +11256,155 @@ window.addEventListener('DOMContentLoaded', async () => {
     showToast('背面悄悄话已更新 ✍️');
   };
 
+  let polaroidYMFilter = 'all';
+
+  window.setPolaroidYMFilter = function (ym) {
+    polaroidYMFilter = ym || 'all';
+    window.renderPolaroids();
+  };
+
+  window.deletePolaroidImage = function (polId, imgIdx, ev) {
+    if (ev) ev.stopPropagation();
+    const p = (state.polaroids || []).find((x) => x.id === polId);
+    if (!p || !Array.isArray(p.images) || !p.images.length) return;
+    if (!confirm('确定删掉这张不满意/废掉的底片吗？（不会影响其他底片和拍立得文字）')) return;
+    const idx = Math.max(0, Math.min(p.images.length - 1, imgIdx));
+    p.images.splice(idx, 1);
+    if (Array.isArray(p.origImages) && p.origImages.length > idx) p.origImages.splice(idx, 1);
+    p.activeImgIdx = Math.max(0, Math.min(p.images.length - 1, (p.activeImgIdx || 0) >= idx ? idx - 1 : (p.activeImgIdx || 0)));
+    saveState();
+    window.renderPolaroids();
+    showToast('已删掉这张废图 🗑️');
+  };
+
+  window.deletePolaroidCard = function (polId, ev) {
+    if (ev) ev.stopPropagation();
+    const idx = (state.polaroids || []).findIndex((x) => x.id === polId);
+    if (idx < 0) return;
+    if (!confirm('确定移除整张拍立得相纸吗？')) return;
+    state.polaroids.splice(idx, 1);
+    saveState();
+    window.renderPolaroids();
+    showToast('已移除这张拍立得 🗑️');
+  };
+
+  function getPolaroidYM(p) {
+    const d = String(p?.date || '').trim();
+    const m = d.match(/^(\d{4})[-/](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}`;
+    const m2 = d.match(/^(\d{4})年(\d{1,2})月/);
+    if (m2) return `${m2[1]}-${m2[2].padStart(2, '0')}`;
+    return todayStr().slice(0, 7);
+  }
+
   window.renderPolaroids = function () {
     ensureV6State();
     const box = document.getElementById('polaroid-list');
     if (!box) return;
     if (!state.polaroids.length) {
-      box.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);padding:20px 12px">长按法恩的气泡点击「📷 收藏」，就能洗成拍立得相纸，还能显影、裁剪和翻面看背签～</div>`;
+      box.className = 'stack-sm';
+      box.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);padding:20px 12px">长按法恩的气泡点击「📷 收藏」，就能洗成拍立得相纸，还能显影、裁剪、按时间分类翻阅和删废图～</div>`;
       return;
     }
-    box.className = 'polaroid-grid';
-    box.innerHTML = state.polaroids
-      .map((p, i) => {
-        const imgs = Array.isArray(p.images) ? p.images : [];
-        const curIdx = Math.max(0, Math.min(imgs.length - 1, p.activeImgIdx || 0));
-        const curImg = imgs[curIdx] || '';
-        const isFlipped = flippedPolaroids.has(p.id);
-        if (isFlipped) {
-          return `
-            <div class="polaroid-card-v2">
-              <div class="polaroid-tape"></div>
-              <div class="polaroid-back-side" onclick="togglePolaroidFlip('${p.id}')">
-                <div class="row-between" style="font-size:10px;color:#a06b7d">
-                  <span>💌 拍立得背面 · 他的手写背签</span>
-                  <span>${escapeHtml(p.date)}</span>
-                </div>
-                <p class="font-hand" style="font-size:15px;line-height:1.75;color:#4a2b38;margin:12px 0">${escapeHtml(p.backNote || '能把这一刻留下来，真好。')}</p>
-                <div class="row-between" style="font-size:10.5px;color:#8e4b62">
-                  <div style="display:flex;gap:6px">
-                    <button type="button" onclick="regenPolaroidBackNote('${p.id}', event)" class="mini-pill-btn neutral">✨ 重写背签</button>
-                    <button type="button" onclick="editPolaroidBackNote('${p.id}', event)" class="mini-pill-btn neutral">✏️ 微调</button>
-                  </div>
-                  <span class="font-hand" style="font-size:13px">—— ${escapeHtml(state.faenProfile.name || '法恩')} ↻翻回正面</span>
-                </div>
-              </div>
-            </div>`;
-        }
-        return `
+
+    // 统计所有年月供时间分类筛选
+    const ymCounts = {};
+    state.polaroids.forEach((p) => {
+      const ym = getPolaroidYM(p);
+      ymCounts[ym] = (ymCounts[ym] || 0) + 1;
+    });
+    const yms = Object.keys(ymCounts).sort((a, b) => b.localeCompare(a));
+    if (polaroidYMFilter !== 'all' && !ymCounts[polaroidYMFilter]) polaroidYMFilter = 'all';
+
+    const barHtml = `
+      <div class="pol-ym-bar no-scrollbar" style="grid-column:1 / -1">
+        <button type="button" class="pol-ym-chip ${polaroidYMFilter === 'all' ? 'active' : ''}" onclick="setPolaroidYMFilter('all')">📷 全部 (${state.polaroids.length})</button>
+        ${yms.map((ym) => {
+          const lbl = `${ym.slice(0, 4)}年${ym.slice(5, 7)}月 (${ymCounts[ym]})`;
+          return `<button type="button" class="pol-ym-chip ${polaroidYMFilter === ym ? 'active' : ''}" onclick="setPolaroidYMFilter('${ym}')">${lbl}</button>`;
+        }).join('')}
+      </div>`;
+
+    const filtered = state.polaroids
+      .filter((p) => polaroidYMFilter === 'all' || getPolaroidYM(p) === polaroidYMFilter)
+      .slice()
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+    let lastHeadingYM = '';
+    const cardsHtml = filtered.map((p) => {
+      const ym = getPolaroidYM(p);
+      let heading = '';
+      if (polaroidYMFilter === 'all' && ym !== lastHeadingYM) {
+        lastHeadingYM = ym;
+        heading = `<div class="pol-month-heading"><span>🗓️ ${ym.slice(0, 4)}年${ym.slice(5, 7)}月</span><span>${ymCounts[ym]} 张</span></div>`;
+      }
+      const imgs = Array.isArray(p.images) ? p.images : [];
+      const curIdx = Math.max(0, Math.min(imgs.length - 1, p.activeImgIdx || 0));
+      const curImg = imgs[curIdx] || '';
+      const isFlipped = flippedPolaroids.has(p.id);
+      if (isFlipped) {
+        return heading + `
           <div class="polaroid-card-v2">
             <div class="polaroid-tape"></div>
-            <div class="polaroid-stage-full ${curImg ? '' : 'is-empty'}">
-              ${curImg
-                ? `<img src="${curImg}" onclick="openLightbox('${curImg}')" alt="拍立得照片" title="点击查看大图" />`
-                : `<div style="text-align:center;padding:12px;color:#8e4b62">
-                     <div style="font-size:26px;margin-bottom:5px">📸</div>
-                     <div class="font-serif" style="font-size:12px;font-weight:700">✦ ${escapeHtml(p.date)} · 心动定格 ✦</div>
-                     <button type="button" onclick="aiDevelopPolaroidPhoto('${p.id}', event)" class="btn-primary" style="margin-top:8px;border-radius:999px;padding:6px 14px">✨ AI 显影这一刻</button>
-                   </div>`}
-            </div>
-            ${imgs.length > 0 ? `
-              <div class="pol-hist-strip no-scrollbar">
-                ${imgs.map((src, hi) => `
-                  <div class="pol-hist-thumb ${hi === curIdx ? 'active' : ''}" onclick="selectPolaroidHistoryImg('${p.id}', ${hi}, event)" title="历史底片 #${hi + 1}">
-                    <img src="${src}" alt="底片" />
-                  </div>`).join('')}
-              </div>` : ''}
-            <div class="row-between" style="margin-bottom:7px;flex-wrap:wrap;gap:4px">
-              <span style="font-size:10px;color:#9b7885">历史底片：${imgs.length} 张${curImg ? ' · 点图查看大图' : ''}</span>
-              <div style="display:flex;gap:5px;flex-wrap:wrap">
-                ${curImg ? `<button type="button" onclick="openPolaroidCropModal('${p.id}', event)" class="mini-pill-btn neutral">✂️ 调整裁剪</button>` : ''}
-                <button type="button" onclick="aiDevelopPolaroidPhoto('${p.id}', event)" class="mini-pill-btn confirm">✨ ${imgs.length ? '再显影' : 'AI显影'}</button>
-                <button type="button" onclick="triggerPolaroidPhotoPick('${p.id}', event)" class="mini-pill-btn neutral">🖼️ 换图</button>
-              </div>
-            </div>
-            <p class="font-serif" onclick="togglePolaroidFlip('${p.id}')" style="margin:0;font-size:13px;line-height:1.62;color:#3d2933;cursor:pointer">“${escapeHtml(p.quote)}”</p>
-            <div class="row-between" style="margin-top:8px;padding-top:6px;border-top:1px dashed #eed8e0;font-size:10px;color:#9b7885">
-              <span onclick="togglePolaroidFlip('${p.id}')" style="color:#c24b71;font-weight:600;cursor:pointer">🔄 翻到背面看悄悄话</span>
-              <div style="display:flex;align-items:center;gap:8px">
+            <div class="polaroid-back-side" onclick="togglePolaroidFlip('${p.id}')">
+              <div class="row-between" style="font-size:10px;color:#a06b7d">
+                <span>💌 拍立得背面 · 他的手写背签</span>
                 <span>${escapeHtml(p.date)}</span>
-                <button type="button" onclick="state.polaroids.splice(${i},1);saveState();renderPolaroids()" style="color:#a38591;cursor:pointer">移除</button>
+              </div>
+              <p class="font-hand" style="font-size:15px;line-height:1.75;color:#4a2b38;margin:12px 0">${escapeHtml(p.backNote || '能把这一刻留下来，真好。')}</p>
+              <div class="row-between" style="font-size:10.5px;color:#8e4b62">
+                <div style="display:flex;gap:6px">
+                  <button type="button" onclick="regenPolaroidBackNote('${p.id}', event)" class="mini-pill-btn neutral">✨ 重写背签</button>
+                  <button type="button" onclick="editPolaroidBackNote('${p.id}', event)" class="mini-pill-btn neutral">✏️ 微调</button>
+                  <button type="button" onclick="deletePolaroidCard('${p.id}', event)" class="mini-pill-btn neutral" style="color:#c93b5b">🗑️ 删除</button>
+                </div>
+                <span class="font-hand" style="font-size:13px">—— ${escapeHtml(state.faenProfile.name || '法恩')} ↻翻回正面</span>
               </div>
             </div>
           </div>`;
-      })
-      .join('');
+      }
+      return heading + `
+        <div class="polaroid-card-v2">
+          <div class="polaroid-tape"></div>
+          <div class="polaroid-stage-full ${curImg ? '' : 'is-empty'}">
+            ${curImg
+              ? `<img loading="lazy" decoding="async" src="${curImg}" onclick="openLightbox('${curImg}')" alt="拍立得照片" title="点击查看大图" />`
+              : `<div style="text-align:center;padding:12px;color:#8e4b62">
+                   <div style="font-size:26px;margin-bottom:5px">📸</div>
+                   <div class="font-serif" style="font-size:12px;font-weight:700">✦ ${escapeHtml(p.date)} · 心动定格 ✦</div>
+                   <button type="button" onclick="aiDevelopPolaroidPhoto('${p.id}', event)" class="btn-primary" style="margin-top:8px;border-radius:999px;padding:6px 14px">✨ AI 显影这一刻</button>
+                 </div>`}
+          </div>
+          ${imgs.length > 0 ? `
+            <div class="pol-hist-strip no-scrollbar">
+              ${imgs.map((src, hi) => `
+                <div class="pol-hist-thumb ${hi === curIdx ? 'active' : ''}" onclick="selectPolaroidHistoryImg('${p.id}', ${hi}, event)" title="历史底片 #${hi + 1}">
+                  <img loading="lazy" decoding="async" src="${src}" alt="底片" />
+                  <button type="button" class="pol-hist-del-btn" onclick="deletePolaroidImage('${p.id}', ${hi}, event)" title="删除这张废图">×</button>
+                </div>`).join('')}
+            </div>` : ''}
+          <div class="row-between" style="margin-bottom:7px;flex-wrap:wrap;gap:4px">
+            <span style="font-size:10px;color:#9b7885">底片：${imgs.length} 张${curImg ? ' · 点图放大' : ''}</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              ${curImg ? `<button type="button" onclick="openPolaroidCropModal('${p.id}', event)" class="mini-pill-btn neutral">✂️ 裁剪</button>` : ''}
+              ${curImg ? `<button type="button" onclick="deletePolaroidImage('${p.id}', ${curIdx}, event)" class="mini-pill-btn neutral" style="color:#c93b5b">🗑️ 删此图</button>` : ''}
+              <button type="button" onclick="aiDevelopPolaroidPhoto('${p.id}', event)" class="mini-pill-btn confirm">✨ ${imgs.length ? '再显影' : 'AI显影'}</button>
+              <button type="button" onclick="triggerPolaroidPhotoPick('${p.id}', event)" class="mini-pill-btn neutral">🖼️ 换图</button>
+            </div>
+          </div>
+          <p class="font-serif" onclick="togglePolaroidFlip('${p.id}')" style="margin:0;font-size:13px;line-height:1.62;color:#3d2933;cursor:pointer">“${escapeHtml(p.quote)}”</p>
+          <div class="row-between" style="margin-top:8px;padding-top:6px;border-top:1px dashed #eed8e0;font-size:10px;color:#9b7885">
+            <span onclick="togglePolaroidFlip('${p.id}')" style="color:#c24b71;font-weight:600;cursor:pointer">🔄 翻到背面看悄悄话</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span>${escapeHtml(p.date)}</span>
+              <button type="button" onclick="deletePolaroidCard('${p.id}', event)" style="color:#c93b5b;font-weight:600;cursor:pointer">🗑️ 删除</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    box.className = 'polaroid-grid';
+    box.innerHTML = barHtml + cardsHtml;
   };
 
   // ==================== 9. 视频发给 AI 看 ====================
@@ -11901,7 +12240,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       return await new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const maxSide = 1280;
+          const maxSide = 1024;
           let w = img.naturalWidth || 960;
           let h = img.naturalHeight || 960;
           if (Math.max(w, h) > maxSide) {
@@ -11913,7 +12252,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           c.width = w; c.height = h;
           const ctx = c.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          try { resolve(c.toDataURL('image/jpeg', 0.88)); } catch { resolve(rawDataUrl); }
+          try { resolve(c.toDataURL('image/jpeg', 0.82)); } catch { resolve(rawDataUrl); }
         };
         img.onerror = () => resolve(rawDataUrl);
         img.src = rawDataUrl;
@@ -12094,6 +12433,67 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (statusEl) statusEl.textContent = '点击头像进角色中心';
   }
 
+  // 存档固定（防误删）+ 置顶排序
+  window.togglePinSaveSlot = function (id, ev) {
+    if (ev) ev.stopPropagation();
+    const sv = (state.saves || []).find((s) => s.id === id);
+    if (!sv) return;
+    sv.pinned = !sv.pinned;
+    saveState();
+    window.renderSaveSlots();
+    showToast(sv.pinned ? `📌 已固定存档「${sv.title}」，防止误删` : `🔓 已解锁存档「${sv.title}」`);
+  };
+
+  window.renderSaveSlots = function () {
+    const box = document.getElementById('save-slots-list');
+    if (!box) return;
+    const sorted = (state.saves || []).slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    box.innerHTML = sorted
+      .map((s) => {
+        const active = s.id === state.activeSaveId;
+        const pinned = !!s.pinned;
+        return `
+          <div class="${active ? 'card-soft' : 'card'} row-between" style="padding:10px 12px;cursor:pointer;gap:8px" onclick="switchSaveSlot('${s.id}')">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;min-width:0">
+                <span style="font-weight:700;font-size:12px" class="truncate">${pinned ? '📌 ' : '🗂️ '}${escapeHtml(s.title)}</span>
+                ${pinned ? '<span class="save-pin-badge">已保护</span>' : ''}
+              </div>
+              <div style="font-size:10px;color:var(--text-muted)">${(s.messages || []).length} 条对话</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+              <button type="button" class="save-pin-btn ${pinned ? 'pinned' : ''}" onclick="togglePinSaveSlot('${s.id}', event)" title="${pinned ? '点击解锁后才能删除' : '固定该存档防止误删'}">${pinned ? '🔓 解锁' : '📌 固定'}</button>
+              <span style="font-size:10.5px;color:${active ? 'var(--accent-strong)' : 'var(--text-muted)'};font-weight:700">${active ? '当前' : '读取'}</span>
+              ${state.saves.length > 1
+                ? (pinned
+                    ? `<span style="color:var(--text-muted);font-size:11px;opacity:0.45" title="已固定防误删">🔒</span>`
+                    : `<button type="button" onclick="event.stopPropagation();deleteSaveSlot('${s.id}')" style="color:#c93b5b;font-size:11px;font-weight:600;cursor:pointer">删</button>`)
+                : ''}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  };
+
+  window.deleteSaveSlot = function (id) {
+    if ((state.saves || []).length <= 1) return;
+    const target = state.saves.find((s) => s.id === id);
+    if (!target) return;
+    if (target.pinned) {
+      showToast(`📌 存档「${target.title}」已固定防误删，请先点「🔓 解锁」哦～`);
+      return;
+    }
+    if (!confirm(`确定删除存档「${target.title}」（共 ${(target.messages || []).length} 条对话）吗？`)) return;
+    state.saves = state.saves.filter((s) => s.id !== id);
+    if (state.activeSaveId === id) state.activeSaveId = state.saves[0].id;
+    chatRenderLimit = 60;
+    saveState();
+    window.renderSaveSlots();
+    window.renderChatMessages();
+    showToast(`已删除存档「${target.title}」`);
+  };
+
   window.createNewSaveSlot = async function () {
     const inp = document.getElementById('new-save-title');
     const openInp = document.getElementById('new-save-opening');
@@ -12102,10 +12502,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (inp) inp.value = '';
     if (openInp) { openInp.value = ''; window.autoGrowTextarea(openInp, 100); }
     const id = 'save-' + Date.now();
-    state.saves.unshift({ id, title, opening, messages: [] });
+    state.saves.unshift({ id, title, opening, pinned: false, messages: [] });
     state.activeSaveId = id;
+    chatRenderLimit = 60;
     saveState();
-    renderSaveSlots();
+    window.renderSaveSlots();
     document.getElementById('modal-save-drawer')?.classList.add('hidden');
     closeModal('modal-char-center');
     switchMainView('chat');
@@ -12116,6 +12517,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   window.switchSaveSlot = async function (id) {
     state.activeSaveId = id;
+    chatRenderLimit = 60;
     saveState();
     document.getElementById('modal-save-drawer')?.classList.add('hidden');
     closeModal('modal-char-center');
@@ -12128,7 +12530,90 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // ==================== 14. 朋友圈 2.1.3（专属规则 + 去NPC活人评论 + 零括号AI + 多行改人设 + 封面裁剪 + 删除评论） ====================
+  // ==================== 13B. 对话格式工坊预设删除增强 + 示范样本自动换行 ====================
+  const _origRenderFormatConfigForm = window.renderFormatConfigForm;
+  window.renderFormatConfigForm = function () {
+    if (typeof _origRenderFormatConfigForm === 'function') _origRenderFormatConfigForm();
+    const fc = state.formatConfig || {};
+    const all = typeof getAllFormatPresets === 'function' ? getAllFormatPresets() : [];
+    const curObj = all.find((x) => x.id === fc.activePresetId);
+    const isCustom = !!(curObj && !curObj.builtin);
+    const topDel = document.getElementById('fmt-del-preset-top-btn');
+    if (topDel) topDel.classList.toggle('hidden', !isCustom);
+    const botDel = document.getElementById('fmt-del-preset-btn');
+    if (botDel) botDel.classList.toggle('hidden', !isCustom);
+
+    const chipsBox = document.getElementById('fmt-custom-chips');
+    if (chipsBox) {
+      const customs = Array.isArray(fc.customPresets) ? fc.customPresets : [];
+      if (!customs.length) {
+        chipsBox.innerHTML = '';
+      } else {
+        chipsBox.innerHTML = customs.map((p) => `
+          <span class="fmt-custom-chip ${p.id === fc.activePresetId ? 'active' : ''}" onclick="loadFormatPreset('${escapeHtml(p.id)}')" style="cursor:pointer">
+            <span>${escapeHtml(p.name)}</span>
+            <button type="button" class="fmt-custom-chip-del" onclick="event.stopPropagation();deleteFormatPresetById('${escapeHtml(p.id)}')" title="删除该自定义预设">×</button>
+          </span>`).join('');
+      }
+    }
+    setTimeout(() => {
+      window.autoGrowTextarea(document.getElementById('fmt-rule-note'), 140);
+      window.autoGrowTextarea(document.getElementById('fmt-skeleton'), 180);
+      window.autoGrowTextarea(document.getElementById('fmt-examples'), 220);
+    }, 20);
+  };
+
+  window.deleteFormatPresetById = function (id) {
+    const fc = state.formatConfig;
+    if (!fc || !Array.isArray(fc.customPresets)) return;
+    const target = fc.customPresets.find((x) => x.id === id);
+    if (!target) return;
+    if (!confirm(`确定删除自定义对话格式「${target.name}」吗？`)) return;
+    fc.customPresets = fc.customPresets.filter((x) => x.id !== id);
+    if (fc.activePresetId === id) {
+      const firstPreset = typeof getAllFormatPresets === 'function' ? getAllFormatPresets()[0] : null;
+      if (firstPreset && typeof loadFormatPreset === 'function') {
+        loadFormatPreset(firstPreset.id);
+      } else {
+        fc.activePresetId = firstPreset?.id || '';
+      }
+    }
+    saveState();
+    window.renderFormatConfigForm();
+    showToast(`已删除预设「${target.name}」🗑️`);
+  };
+
+  window.deleteCurrentFormatPreset = function () {
+    const fc = state.formatConfig;
+    if (!fc) return;
+    const cur = (fc.customPresets || []).find((x) => x.id === fc.activePresetId);
+    if (!cur) {
+      showToast('内置预设不可删除，切到自定义预设即可删除～');
+      return;
+    }
+    window.deleteFormatPresetById(cur.id);
+  };
+
+  // ==================== 13C. 通用客观事件摘要器（彻底切断非Gemini/国模的“对话惯性”） ====================
+  function buildNeutralContextDigest(turns = 10) {
+    const save = getCurrentSave();
+    const msgs = (save?.messages || []).filter((m) => m && (m.role === 'user' || m.role === 'ai')).slice(-turns);
+    if (!msgs.length) return '最近暂无新的互动记录。';
+    const faen = state.faenProfile?.name || '法恩';
+    const me = state.myProfile?.name || '她';
+    return msgs.map((m) => {
+      const t = m.time || '';
+      if (m.role === 'user') {
+        const txt = String(m.text || '[发了图片/表情]').replace(/\s+/g, ' ').slice(0, 110);
+        return `- [${t}] ${me}提到：${txt}`;
+      }
+      const v = getBubbleVersionSlice(m);
+      const sp = String(v?.speech || '').replace(/\s+/g, ' ').slice(0, 110);
+      return `- [${t}] ${faen}回应：${sp || '[静静陪在身边]'}`;
+    }).join('\n');
+  }
+
+  // ==================== 14. 朋友圈 2.1.8（全模型防跑偏 + 公开场合逻辑 + 零括号 + 专属规则） ====================
   window.saveMomentsRule = function (val, silent = false) {
     ensureV6State();
     state.momentsConfig.customRule = String(val || '').trim();
@@ -12152,15 +12637,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     const d = state.dossier;
     const fw = (f.forbiddenWords || []).length ? `【绝对违禁词】：${f.forbiddenWords.join('、')}` : '';
     const nicks = (f.nicknames || '').trim();
-    return `${getMomentsCustomRuleBlock()}你是「${f.name}」，与「${m.name || '她'}」的关系是：${f.rel}。${nicks ? `你平时称呼她为：${nicks}。` : ''}
-【你的性格与背景】：${f.persona}；${d.backstory || ''}
+    return `${getMomentsCustomRuleBlock()}【身份切换 · 非对话写作任务】
+你现在是「${f.name}」，与「${m.name || '她'}」是恋人（关系：${f.rel}）。${nicks ? `私下称呼参考：${nicks}。` : ''}
+【性格与生活背景】：${f.persona}；${d.backstory || ''}
 ${getRealtimeClockContext()}
 ${fw}
 
-【朋友圈真活人铁律（必须 100% 遵守）】：
-1. 你此刻正处于【发微信朋友圈 / 刷评论区随手回消息】的真实社交状态，绝不是演戏剧本对话！
-2. 【严禁出现任何括号及动作旁白】（严禁出现（）、()、【】、[] 里的任何动作神态描写），严禁输出 ||| 或 <meta> 标签！
-3. 【严禁AI罐头客套腔】：绝不说“真温馨、太甜了、真美好、羡慕了、祝你们幸福”等模板总结；像真人刷手机一样短句口语（5~28字），只抓一个具体小细节回、轻哄、护短或淡淡怼人。
+【朋友圈公开社交场合铁律（所有模型 100% 强制执行）】：
+1. 这是一个【所有人可见的微信朋友圈】，不是私聊对话框！必须有公开场合的克制、体面、生活气息、微暗秀或个人态度。
+2. 【绝对禁止滑回聊天对话】：严禁把刚才私聊的话当成对白去回复、严禁隔空喊话回答对方的问题、严禁出现“你刚才说…”“好的我这就…”等私聊回应句式！
+3. 【零括号纯文案】：严禁出现任何括号及动作神态旁白（严禁（）、()、【】、[]、*动作*），严禁输出 |||、<meta> 或标题前缀！
+4. 【拒绝对话腔与AI罐头】：不说“真温馨/太甜了/羡慕了”等模板客套话，直接输出像真人随手发的朋友圈文字或短评论。
 ${taskInstruction}`;
   }
 
@@ -12439,16 +12926,29 @@ ${taskInstruction}`;
     setTimeout(() => document.getElementById('cinput-' + postId)?.focus(), 50);
   };
 
+  function cleanMomentOrDiaryOutput(raw) {
+    return stripAllBrackets(String(raw || ''))
+      .replace(/\*[^*\n]{1,40}\*/g, '')
+      .replace(/^\s*(?:朋友圈文案|动态正文|日记正文|正文|法恩)[:：]\s*/i, '')
+      .replace(/^["“「『]+|["”」』]+$/g, '')
+      .replace(/\s*\|\|\|\s*/g, '\n')
+      .trim();
+  }
+
   window.triggerFaenMoment = async function (silent = false) {
     if (!silent) showToast('正在生成法恩的新朋友圈...');
-    let text = '傍晚风有点凉，顺路买了热栗子。某人要是再赖在桌前不肯休息，一会儿就去抓人。';
+    let text = '傍晚风有点凉，顺路买了热栗子。家里那只小猫要是再赖着不动，一会儿就得被我拎回屋里。';
     try {
+      const digest = buildNeutralContextDigest(6);
       const raw = await callLightAssistant(
-        buildMomentsDedicatedPrompt('请发一条你此刻的朋友圈日常配文（18~55字以内，像真人发朋友圈的文字，可结合最近相处氛围或此刻时间，绝不加任何括号动作描写）。'),
-        getHistoryForLLM(6),
-        0.86
+        buildMomentsDedicatedPrompt(`【任务】：请以「${state.faenProfile.name || '法恩'}」的身份，发布一条【公开的微信朋友圈动态】（20~65字）。
+【写作要求】：
+- 有公开社交场合的态度、审美与分寸感（随手拍的日常/当下心情/不经意的偏爱暗秀/一点生活感），绝不是在私聊对话框里回复人！
+- 下方仅提供近期生活背景作为灵感参考，严禁回应或延续里面的聊天对白，直接输出纯朋友圈正文。`),
+        [{ role: 'user', text: `【近期生活氛围参考（仅供灵感，严禁当作对话回复）】：\n${digest}\n\n请直接写出一条此刻发布的朋友圈文案（纯文字，无括号，无引号，非对话）：` }],
+        0.84
       );
-      text = stripAllBrackets(raw) || text;
+      text = cleanMomentOrDiaryOutput(raw) || text;
     } catch (err) {
       if (!silent && err.message === 'NO_API_KEY') showToast('未配置 API Key，已发布演示动态');
     }
@@ -12735,48 +13235,86 @@ ${taskInstruction}`;
     }
   };
 
-  window.generateStageMemorySummary = async function (cycle = 'half', silent = false) {
+  let _stageSumBusy = false;
+
+  window.generateStageMemorySummary = async function (cycleOrWhere = 'half', silent = false) {
     ensureV6State();
-    const now = new Date();
-    const ymPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const isHalf = cycle === 'half';
-    const targetMems = (state.memoryEvents || []).filter((e) => {
-      if (!e.date) return false;
-      if (!e.date.startsWith(ymPrefix)) return false;
-      if (isHalf) {
-        const day = parseInt(e.date.slice(8, 10), 10) || 1;
-        return now.getDate() <= 15 ? day <= 15 : day > 15;
-      }
-      return true;
-    });
-    const pool = targetMems.length ? targetMems : (state.memoryEvents || []).slice(0, 12);
-    const label = isHalf
-      ? `${now.getFullYear()}年${now.getMonth() + 1}月 · ${now.getDate() <= 15 ? '上半月' : '下半月'}小结`
-      : `${now.getFullYear()}年${now.getMonth() + 1}月 · 整月总结`;
-
-    if (!silent) showToast(`✨ 正在让法恩整理「${label}」...`);
-    const faen = state.faenProfile.name || '法恩';
-    const me = state.myProfile.name || '她';
-    let summaryText = `${label}：这段时间一共记下了 ${pool.length} 条属于我们的回忆。能一直陪在${me}身边，每一天都很值得珍藏。`;
-
-    if (pool.length) {
-      try {
-        const raw = await callLightAssistant(
-          `你是恋人「${faen}」，正在翻看和「${me}」的记忆事件簿，写一段温暖真诚的【${label}】（70~130字）。
-【要求】：第一人称「我」的手帐随笔口吻，串联起这段时间发生的关键小事与心动瞬间，严禁出现“用户”“AI”或括号动作，直接输出总结正文。`,
-          [{ role: 'user', text: pool.map((e) => `- [${e.date}·${e.cat || '日常'}] ${e.text}`).join('\n') }],
-          0.72
-        );
-        const cleaned = sanitizeImmersiveText(stripAllBrackets(raw));
-        if (cleaned) summaryText = `${label}：\n${cleaned}`;
-      } catch {}
+    if (_stageSumBusy) {
+      if (!silent) showToast('正在整理阶段回忆中，稍等几秒就好哦～');
+      return;
     }
+    let cycle = cycleOrWhere;
+    if (cycleOrWhere === 'home') cycle = homeSummaryCycle || 'half';
+    else if (cycleOrWhere === 'book') cycle = bookSummaryCycle || 'half';
+    if (cycle !== 'half' && cycle !== 'month') cycle = 'half';
 
-    state.memSummaries[isHalf ? 'half' : 'month'] = summaryText;
-    saveState();
-    renderMemoryEventsV2();
-    window.renderChatMemoryBook();
-    if (!silent) showToast(`✨ 「${label}」已生成！`);
+    _stageSumBusy = true;
+    const btnHome = document.getElementById('btn-home-stage-sum');
+    const btnBook = document.getElementById('btn-book-stage-sum');
+    if (btnHome) btnHome.textContent = '⏳ 总结中...';
+    if (btnBook) btnBook.textContent = '⏳ 总结中...';
+
+    try {
+      const now = new Date();
+      const ymPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const isHalf = cycle === 'half';
+      const targetMems = (state.memoryEvents || []).filter((e) => {
+        if (!e.date) return false;
+        if (!e.date.startsWith(ymPrefix)) return false;
+        if (isHalf) {
+          const day = parseInt(e.date.slice(8, 10), 10) || 1;
+          return now.getDate() <= 15 ? day <= 15 : day > 15;
+        }
+        return true;
+      });
+      const pool = targetMems.length ? targetMems : (state.memoryEvents || []).slice(0, 15);
+      const label = isHalf
+        ? `${now.getFullYear()}年${now.getMonth() + 1}月 · ${now.getDate() <= 15 ? '上半月' : '下半月'}小结`
+        : `${now.getFullYear()}年${now.getMonth() + 1}月 · 整月总结`;
+
+      if (!silent) showToast(`✨ 正在让法恩整理「${label}」...`);
+      const faen = state.faenProfile.name || '法恩';
+      const me = state.myProfile.name || '她';
+      let summaryText = `${label}：这段时间一共记下了 ${pool.length} 条属于我们的回忆。能一直陪在${me}身边，每一天都很值得珍藏。`;
+      let usedAi = false;
+
+      const sourceMaterial = pool.length
+        ? pool.map((e) => `- [${e.date}·${e.cat || '日常'}] ${e.text}`).join('\n')
+        : buildNeutralContextDigest(12);
+
+      if (sourceMaterial) {
+        try {
+          const raw = await callLightAssistant(
+            `【非对话手帐总结任务】
+你是「${faen}」，正在翻看和「${me}」的记忆事件簿，写一段温暖细腻、有深度的【${label}】（110~200字）。
+【铁律】：
+1. 第一人称「我」的手帐随笔独白，串联起这段时间发生的关键小事、情绪脉络与心动瞬间。
+2. 严禁进入聊天对话模式，严禁出现“用户”“AI”或任何括号动作旁白（禁止（）、()、【】、[]），直接输出纯总结正文。`,
+            [{ role: 'user', text: `【本阶段记忆素材】：\n${sourceMaterial}\n\n请写出「${label}」手帐总结正文：` }],
+            0.72
+          );
+          const cleaned = sanitizeImmersiveText(cleanMomentOrDiaryOutput(raw));
+          if (cleaned) {
+            summaryText = `${label}：\n${cleaned}`;
+            usedAi = true;
+          }
+        } catch (err) {
+          if (!silent && err?.message === 'NO_API_KEY') {
+            showToast('尚未配置 API Key，已按本地回忆生成基础小结');
+          }
+        }
+      }
+
+      state.memSummaries[isHalf ? 'half' : 'month'] = summaryText;
+      saveState();
+      renderMemoryEventsV2();
+      window.renderChatMemoryBook();
+      if (!silent) showToast(usedAi ? `✨ 「${label}」已生成！` : `✨ 「${label}」已更新！`);
+    } finally {
+      _stageSumBusy = false;
+      if (btnHome) btnHome.textContent = '✨ 立即总结';
+      if (btnBook) btnBook.textContent = '✨ 立即总结';
+    }
   };
 
   function checkAutoStageSummaryPrompt() {
@@ -13823,18 +14361,52 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     switchMainView('chat');
     const faen = state.faenProfile.name || '法恩', me = state.myProfile.name || '她';
     showToast(`${faen} 主动给你发消息啦 💌`);
+
+    const save = getCurrentSave();
+    const recentMsgs = (save?.messages || []).filter((m) => m && (m.role === 'user' || m.role === 'ai'));
+    const lastMsg = recentMsgs.length ? recentMsgs[recentMsgs.length - 1] : null;
+    const isConsecutiveProactive = !!(lastMsg && lastMsg.role === 'ai');
+    const nowHour = new Date().getHours();
+    const timeOfDayLabel = nowHour < 6 ? '凌晨' : nowHour < 11 ? '清晨/上午' : nowHour < 14 ? '中午' : nowHour < 18 ? '下午' : nowHour < 22 ? '傍晚/晚上' : '深夜';
+    const realGapMin = lastMsg?.timestamp ? Math.max(1, Math.round((Date.now() - lastMsg.timestamp) / 60000)) : Math.max(1, Math.round(elapsedMin));
+    const gapDesc = realGapMin >= 1440
+      ? `约 ${Math.floor(realGapMin / 1440)} 天 ${Math.round((realGapMin % 1440) / 60)} 小时`
+      : realGapMin >= 60
+        ? `约 ${(realGapMin / 60).toFixed(1).replace(/\.0$/, '')} 小时`
+        : `${realGapMin} 分钟`;
+
     let scenePrompt = '';
-    if (modeOrReason === 'morning') {
-      scenePrompt = `【清晨早安主动消息】：状态：${MORNING_SCENES[Math.floor(Math.random() * MORNING_SCENES.length)]}。自然随机跟${me}道早安，绝不接着昨晚旧话题。`;
+    if (isConsecutiveProactive && modeOrReason !== 'morning' && modeOrReason !== 'night') {
+      // 第 2 次及以上连续主动（她仍然没回）：严禁回头重回她更早的话，必须顺着法恩自己上一条主动消息与当前场景/天气自然续发！
+      const lastV = getBubbleVersionSlice(lastMsg);
+      const prevFaenLine = [lastV?.action, lastV?.speech].filter(Boolean).join(' ').slice(0, 140);
+      scenePrompt = `【连续主动追发消息 · 绝不失忆重复】：
+- 距离你上一条主动消息已经又过去 ${gapDesc}（现在是${timeOfDayLabel}），${me}仍然没有回复你。
+- 你刚才已经发过：「${prevFaenLine}」
+- 【最高铁律】：
+  1. 绝对不要回头重新回应${me}更早之前说过的话（否则就等于把第一遍主动又重说了一遍）！
+  2. 严格承接你上一条主动消息里的【同一个场景、天气与动作状态】（例如刚还在下雨/在床边/温着水，绝对禁止突然瞬移去阳台或突然变成晴天），顺着你自己上一句自然地追发/补发一条消息（比如见她还没动静，轻声嘀咕、催一下或顺手补充一个连贯的小动作）。`;
+    } else if (modeOrReason === 'morning') {
+      scenePrompt = `【清晨早安主动消息】：现在是${timeOfDayLabel}，距离上次互动已过去 ${gapDesc}。请结合上一段聊天的余韵（例如昨晚如果是累了/哄睡/黏糊糊的，就自然关心一下昨晚睡得好不好、累不累）自然道早安；如果上次已是更久前的日常，就以清醒温柔的状态自然开场。绝不生硬机械。`;
     } else if (modeOrReason === 'night') {
-      scenePrompt = `【深夜晚安关怀】：夜深了，温柔问问${me}是不是还在熬夜，轻声哄她早点休息。`;
+      scenePrompt = `【深夜晚安关怀】：现在是${timeOfDayLabel}，已过去 ${gapDesc}。顺着今天整体的相处氛围，温柔问问${me}是不是还在熬夜，轻声哄她早点休息。`;
+    } else if (realGapMin <= 45) {
+      scenePrompt = `【短间隔自然续聊主动消息】：距离刚刚只过去 ${gapDesc}（现在是${timeOfDayLabel}），${me}一直没回。
+【最高铁律】：必须严格延续刚刚同一个场景、天气和情绪余韵（绝不突然切换天气或瞬移到无关地点！），自然地关心一下她是不是忙去了、困了或走神了，不要机械复读她上一句。`;
     } else {
-      const gapDesc = elapsedMin >= 1440 ? `约 ${Math.floor(elapsedMin / 1440)} 天` : elapsedMin >= 60 ? `约 ${(elapsedMin / 60).toFixed(1).replace(/\.0$/, '')} 小时` : `${Math.max(15, Math.round(elapsedMin))} 分钟`;
-      scenePrompt = `【长时间未联系后的自然主动发消息】：已间隔 ${gapDesc}，状态：${IDLE_LIVING_SCENES[Math.floor(Math.random() * IDLE_LIVING_SCENES.length)]}。上一段聊天早已自然翻篇！绝对不要顺着上一条旧台词接话，自然开启全新日常。`;
+      scenePrompt = `【较长时间未联系的自然主动消息】：现在已经是${timeOfDayLabel}，距离上一段聊天已经真实过去了 ${gapDesc}。
+【最高铁律】：
+1. 尊重真实时间流逝与时段（如果现在已经是下午或傍晚，绝对不要生硬地说早安！）。
+2. 自然融合「这么久没回的惦记」与「上一段相处状态的自然延续/后续关心」（比如昨晚是事后哄睡，今天下午才联系，就自然带出“睡到现在还没醒/昨晚累坏了没”之类的顺延关心），保持真实连贯的时间线，不要莫名其妙突然拍无关风景。`;
     }
-    const baseHist = getHistoryForLLM(6);
-    baseHist.push({ role: 'user', text: `（真实时间流逝：${getRealtimeClockContext()}。上段对话已结束，请按以下当下状态主动发全新微信消息给${me}：${scenePrompt}）` });
+
+    const baseHist = getHistoryForLLM(8);
+    baseHist.push({
+      role: 'user',
+      text: `（系统时间提示：${getRealtimeClockContext()}，距上一条消息已过去 ${gapDesc}。${isConsecutiveProactive ? '注意：上一条是你自己发的主动消息，对方仍未回复，请顺着你上一条的场景与情绪自然追发，严禁重回她更早的消息。' : '请按上述真实时间线与语境延续规则，自然主动发微信消息给' + me + '。'}）`
+    });
     await window.requestAiReply('', scenePrompt, baseHist, { disableDraw: true });
+    if (typeof window.pingIosPushWorker === 'function') window.pingIosPushWorker();
   };
 
   window.checkProactiveThreshold = function () {
@@ -13874,19 +14446,31 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     const f = state.faenProfile, m = state.myProfile, d = state.dossier || {};
     if (!silent) showToast(`📖 ${f.name || '法恩'}正在提笔写秘密日记...`);
     const memList = (state.memoryEvents || []).slice(0, 8).map((e) => `- [${e.date}] ${e.text}`).join('\n');
-    const callMe = d.callMe || m.name || '宝宝';
+    const recentDigest = buildNeutralContextDigest(12);
+    const callMe = d.callMe || m.name || '她';
     try {
-      const sys = `你现在是「${f.name}」，正在私下写纸质秘密日记。
-【你的性格】：${f.persona}
-【你对她的称呼参考】：${callMe}（她的名字：${m.name || '她'}）
-【近期记忆】：\n${memList || '暂无'}
-【日记铁律】：
-1. 第一人称「我」的私密纸质日记独白（90~180字），细腻真实有温度。
-2. 【绝对禁令】：严禁出现任何括号及动作旁白（禁止（）、()、【】、[]）、严禁出现 ||| 或 <meta> 标签，只输出纯净日记正文！`;
-      const raw = await callLightAssistant(sys, getHistoryForLLM(10), state.api.temp);
-      const text = stripAllBrackets(raw).replace(/^\s*#+\s*/gm, '').trim();
+      const sys = `【身份切换 · 独立文学/私密纸质日记写作任务（严禁进入聊天对话模式！）】
+你现在是「${f.name}」，此刻正独自一人坐在桌前，翻开只有自己能看的纸质秘密日记本，静静写下今天关于「${m.name || '她'}」（你平时会唤她：${callMe}）的一篇私密日记。
+【你的完整性格与内心底色】：${f.persona}
+【背景设定】：${d.backstory || '彼此相伴'}
+${getRealtimeClockContext()}
+
+【日记深度与格式铁律（所有模型 100% 必须遵守）】：
+1. 这是一篇【写给自己看的私密日记】，绝对不是微信聊天消息！**严禁对着她说话、严禁回应她在聊天里问的问题、严禁使用“你刚才说…”或对白口吻**（在日记里提到她时用“她”或她的爱称，像内心独白一样沉淀回味）。
+2. 【有深度与呼吸感】：字数控制在 **220~400 字**，分成 2~3 个自然段。不要敷衍短句！要有日记的质感、温度与隐秘心事：回味今天相处中一个让你心软或动容的微小细节、写下当时没当面说出口的真实情绪、占欲、怜惜或思念。
+3. 【零括号绝对禁令】：严禁出现任何括号及动作神态旁白（严禁（）、()、【】、[]、*动作*），严禁出现 |||、<meta>、Markdown 标题 # 号。只输出纯净的纸质日记正文。`;
+      const userPrompt = `【今日相处与记忆素材（仅供写日记回味，严禁当作对话去回复）】：
+近期记忆：
+${memList || '暂无'}
+
+今日发生的小事摘录：
+${recentDigest}
+
+请直接以「${f.name}」的私密日记笔触，写一篇 220~400 字、有深度和温度的今日日记正文（无括号、非对话）：`;
+      const raw = await callLightAssistant(sys, [{ role: 'user', text: userPrompt }], Math.min(0.88, Number(state.api.temp) || 0.8));
+      const text = cleanMomentOrDiaryOutput(raw).replace(/^\s*#+\s*/gm, '').trim();
       if (text) {
-        state.diaries.unshift({ id: 'd-' + Date.now(), date: todayStr(), mood: '悄悄记下今天 ♡', text });
+        state.diaries.unshift({ id: 'd-' + Date.now(), date: todayStr(), mood: '夜深落笔 · 私藏心事 ♡', text });
         saveState();
         if (typeof renderDiaries === 'function') renderDiaries();
         showToast(`📖 ${f.name}写好了一篇新日记 ♡`);
@@ -13902,6 +14486,7 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     const inp = document.getElementById('user-input');
     if (inp) window.autoGrowTextarea(inp, 96);
     ensureV6State();
+    if (typeof window.pingIosPushWorker === 'function') window.pingIosPushWorker();
     const capTurns = Number(state.proactive.autoCaptureTurns || 0);
     if (state.aiCapture.mode !== 'manual' && capTurns > 0) {
       state.proactive.turnsSinceCapture = (state.proactive.turnsSinceCapture || 0) + 1;
@@ -13985,9 +14570,11 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
       if (!window.FYAndroid || typeof window.FYAndroid.scheduleProactive !== 'function') return;
       const p = state.proactive || {};
       const enabled = p.enabled !== false;
-      const idleMin = Math.max(15, Math.round((Number(p.idleMinutes || p.idleHours * 60 || 180))));
-      const morningOn = p.morningEnabled !== false;
-      const parts = String(p.morningTime || '08:30').split(':');
+      const rawIdle = Number(p.idleMin ?? p.idleMinutes ?? (p.idleHours ? p.idleHours * 60 : 180));
+      const idleMin = Math.max(1, Math.round(Number.isFinite(rawIdle) ? rawIdle : 180));
+      const mStr = String(p.morning || p.morningTime || '').trim();
+      const morningOn = !!mStr && p.morningEnabled !== false;
+      const parts = (mStr || '08:30').split(':');
       const mHour = Number(parts[0]) || 8;
       const mMin = Number(parts[1]) || 30;
       const faenName = (state.faenProfile && state.faenProfile.name) ? state.faenProfile.name : '法恩';
@@ -14048,21 +14635,32 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     };
   }
 
-  // 拦截 JSON 备份导出 -> Android App 内直接存进手机「下载」目录
-  const _origExportBackup = window.exportAllData || window.exportBackup;
-  if (window.exportAllData && typeof window.exportAllData === 'function') {
-    const _origExp = window.exportAllData;
-    window.exportAllData = function (...args) {
-      if (window.FYAndroid && typeof window.FYAndroid.saveTextFile === 'function') {
-        try {
-          const fname = `FY_space_backup_${new Date().toISOString().slice(0, 10)}.json`;
-          const ok = window.FYAndroid.saveTextFile(fname, JSON.stringify(state, null, 2));
-          if (ok) { showToast(`已导出到手机「下载/${fname}」📦`); return; }
-        } catch {}
+  // 拦截 JSON 备份导出 -> Android App 内分片写入临时文件再调起系统「另存为」（哪怕几十 MB 超大备份也绝不报错！）
+  const _origExportBackupJson = window.exportBackupJson;
+  window.exportBackupJson = function (...args) {
+    if (window.FYAndroid && typeof window.FYAndroid.beginExport === 'function') {
+      try {
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+        const fname = `FY_space_全量备份_${stamp}.json`;
+        const payload = JSON.stringify({ exportedAt: now.toISOString(), state });
+        if (!window.FYAndroid.beginExport()) throw new Error('无法初始化导出缓存');
+        const CHUNK = 180000;
+        for (let i = 0; i < payload.length; i += CHUNK) {
+          if (!window.FYAndroid.appendExportChunk(payload.slice(i, i + CHUNK))) {
+            throw new Error('写入分片失败');
+          }
+        }
+        window.FYAndroid.finishExportWithPicker(fname);
+        showToast('请在弹出的系统保存窗口里点「保存」📦');
+        return;
+      } catch (err) {
+        showToast('⚠️ 导出异常：' + (err.message || err));
+        return;
       }
-      return _origExp.apply(this, args);
-    };
-  }
+    }
+    if (typeof _origExportBackupJson === 'function') return _origExportBackupJson.apply(this, args);
+  };
 
   // 硬件返回键处理：优先关闭弹窗/抽屉 -> 返回聊天页 -> 最后再由原生双击退出
   window.fyHandleAndroidBack = function () {
@@ -14261,44 +14859,104 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     showToast('已关闭云端锁屏推送');
   };
 
-  window.pingIosPushWorker = function () {
+  window.pingIosPushWorker = function (opts = {}) {
     try {
       if (!state.proactive?.iosPushEnabled) return;
       const workerUrl = getPushWorkerUrl();
       if (!workerUrl) return;
+      const meta = getProactivePushMeta();
+      meta.dailyCap = Math.max(1, Number(state.proactive?.dailyCap || 3));
+      if (opts.leaving) meta.leavingApp = true;
       fetch(`${workerUrl}/ping`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(getProactivePushMeta())
+        keepalive: true,
+        body: JSON.stringify(meta)
       }).catch(() => {});
     } catch {}
   };
 
-  // 页面启动 & 切回前台时自动注册 sw.js 并汇报活跃心跳，避免正在聊天时误推“久未联系”
+  window.requestAndroidBatteryExempt = function () {
+    if (window.FYAndroid && typeof window.FYAndroid.requestIgnoreBatteryOpt === 'function') {
+      window.FYAndroid.requestIgnoreBatteryOpt();
+      showToast('请在弹出的系统窗口里选「允许」，荣耀后台横幅就再也不会延迟啦 ⚡');
+    } else {
+      showToast('该按钮用于荣耀/安卓原生 App；iPhone 请用下方「iOS 锁屏主动横幅」并在 Worker 设置每分钟 Cron (* * * * *)');
+    }
+  };
+
+  // 如果安卓后台刚刚在锁屏/桌面弹过主动横幅，打开 App 时同步写入聊天窗口，避免再次延迟重复触发
+  function syncAndroidPendingBannerToChat() {
+    try {
+      if (!window.FYAndroid || typeof window.FYAndroid.consumePendingBanner !== 'function') return;
+      const raw = window.FYAndroid.consumePendingBanner();
+      if (!raw) return;
+      const info = JSON.parse(raw);
+      if (!info || !info.body) return;
+      const sv = getCurrentSave();
+      if (!sv || !Array.isArray(sv.messages)) return;
+      const dup = sv.messages.slice(-4).some((m) => {
+        if (m.role !== 'ai') return false;
+        const v = getBubbleVersionSlice(m);
+        return v?.speech === info.body;
+      });
+      if (!dup) {
+        const ts = Number(info.ts) || Date.now();
+        const dt = new Date(ts);
+        const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        sv.messages.push({
+          id: 'a-nat-' + ts,
+          groupId: 'grp-nat-' + ts,
+          groupIndex: 0,
+          role: 'ai',
+          time: hm,
+          date: todayStr(),
+          timestamp: ts,
+          bpm: 104,
+          mood: 'gentle',
+          thought: '刚才给你发了横幅，一直在等你点进来呢。',
+          versions: [[{ action: '（看见你点进对话框，眼底立刻漾开一点笑意）', speech: info.body }]],
+          vidx: 0,
+          attachments: []
+        });
+        if (state.proactive) state.proactive.lastUserTime = Date.now();
+        flushSaveStateNow();
+        window.renderChatMessages();
+      }
+    } catch {}
+  }
+
+  // 页面启动 & 切回前台/退后台时自动同步心跳、闹钟与状态，避免延迟
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       window.renderIosPushUI();
       if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname !== 'fyspace.local') {
         navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       }
+      syncAndroidPendingBannerToChat();
       window.pingIosPushWorker();
     }, 300);
   });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      syncAndroidPendingBannerToChat();
       window.pingIosPushWorker();
       if (typeof window.checkDueReminders === 'function') window.checkDueReminders();
     } else {
-      if (typeof window.saveState === 'function') window.saveState();
+      flushSaveStateNow();
+      window.pingIosPushWorker({ leaving: true });
+      if (typeof window.fySyncNativeProactive === 'function') window.fySyncNativeProactive();
     }
   });
 
-  // ==================== 23. IndexedDB 大容量双保险持久化（彻底根治导入 JSON 后聊天退出丢档） ====================
+  // ==================== 23. IndexedDB 大容量双保险持久化（零深拷贝防 iOS OOM 崩溃 + 永不丢档） ====================
   const IDB_STATE_NAME = 'FaenStateDB_v213';
   const IDB_STATE_STORE = 'kv';
   const IDB_STATE_KEY = 'full_state';
   let _idbStatePromise = null;
+  let _lsCompactMode = false;
+  let _saveDebounceTimer = null;
 
   function openStateIdb() {
     if (_idbStatePromise) return _idbStatePromise;
@@ -14348,22 +15006,30 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     });
   }
 
-  // 当 localStorage 接近 5MB 上限时，仅对 localStorage 镜像剥离超大 base64 图片（完整图片100%保留在 IndexedDB！）
+  // 零深拷贝瘦身镜像：单次 JSON.stringify replacer 剥离超大 base64 图片（彻底消除 iOS 内存峰值崩溃；完整大图 100% 保存在 IndexedDB！）
   function makeCompactMirror(obj) {
     try {
-      const cloned = JSON.parse(JSON.stringify(obj));
-      cloned._isCompactMirror = true;
-      const stripIfHuge = (s) => (typeof s === 'string' && s.length > 18000 && s.startsWith('data:image/')) ? '' : s;
-      (cloned.polaroids || []).forEach((p) => {
-        if (Array.isArray(p.images)) p.images = p.images.map(stripIfHuge).filter(Boolean);
-        if (Array.isArray(p.origImages)) p.origImages = [];
+      const payload = { ...obj, _isCompactMirror: true };
+      return JSON.stringify(payload, (key, val) => {
+        if (key === 'origImages' || key === 'momentsCoverOrig' || key === 'bgOrig' || key === 'avatarOrig') return undefined;
+        if (typeof val === 'string' && val.length > 14000 && val.startsWith('data:image/')) return '';
+        return val;
       });
-      (cloned.moments || []).forEach((m) => { if (Array.isArray(m.images)) m.images = m.images.map(stripIfHuge).filter(Boolean); });
-      (cloned.npcs || []).forEach((n) => { if (n.avatar) n.avatar = stripIfHuge(n.avatar); });
-      return JSON.stringify(cloned);
     } catch {
       return '';
     }
+  }
+
+  function hasHeavyMediaInState(st) {
+    let bigCount = 0;
+    (st.polaroids || []).forEach((p) => { bigCount += (p.images || []).length; });
+    (st.moments || []).forEach((m) => { bigCount += (m.images || []).length; });
+    (st.saves || []).forEach((sv) => {
+      (sv.messages || []).forEach((m) => {
+        if (m.attachments && m.attachments.length) bigCount += m.attachments.length;
+      });
+    });
+    return bigCount >= 6;
   }
 
   function normalizeImportedMessageIds(st) {
@@ -14375,29 +15041,53 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
   }
 
   const _prevSaveState = window.saveState;
-  window.saveState = function () {
+  function flushSaveStateNow() {
+    clearTimeout(_saveDebounceTimer);
+    _saveDebounceTimer = null;
     try {
       state._savedAt = Date.now();
       delete state._isCompactMirror;
       normalizeImportedMessageIds(state);
-      // 1. 优先写入 IndexedDB（几百 MB~GB 空间，永不爆仓丢档，完整保留全部拍立得与朋友圈底片）
+      // 1. 优先写入大容量 IndexedDB（完整保留全部拍立得、聊天画作、朋友圈底片）
       idbWriteFullState(state);
-      // 2. 同步镜像到 localStorage；若超出 5MB 限额则自动写入瘦身镜像并标记 _isCompactMirror
-      try {
-        localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      } catch {
+      // 2. 轻量镜像写入 localStorage：一旦有较多图片或触发过配额上限，直接用零深拷贝瘦身镜像，彻底避免 iOS Safari 内存峰值暴涨！
+      if (_lsCompactMode || hasHeavyMediaInState(state)) {
+        _lsCompactMode = true;
         const compact = makeCompactMirror(state);
         if (compact) {
           try { localStorage.setItem(STATE_KEY, compact); } catch {}
         }
+      } else {
+        try {
+          const fullStr = JSON.stringify(state);
+          if (fullStr.length > 2200000) {
+            _lsCompactMode = true;
+            const compact = makeCompactMirror(state);
+            if (compact) localStorage.setItem(STATE_KEY, compact);
+          } else {
+            localStorage.setItem(STATE_KEY, fullStr);
+          }
+        } catch {
+          _lsCompactMode = true;
+          const compact = makeCompactMirror(state);
+          if (compact) {
+            try { localStorage.setItem(STATE_KEY, compact); } catch {}
+          }
+        }
       }
       if (window.FYAndroid) {
         clearTimeout(window._fySyncProTimer);
-        window._fySyncProTimer = setTimeout(() => window.fySyncNativeProactive?.(), 500);
+        window._fySyncProTimer = setTimeout(() => window.fySyncNativeProactive?.(), 400);
       }
     } catch (e) {
       if (_prevSaveState) _prevSaveState();
     }
+  }
+
+  window.saveState = function () {
+    state._savedAt = Date.now();
+    clearTimeout(_saveDebounceTimer);
+    _saveDebounceTimer = setTimeout(flushSaveStateNow, 320);
   };
 
   // 强化导入 JSON：立刻双写 IndexedDB + localStorage，并给所有旧消息补全唯一 ID（同步修好导入后搜索定位！）
@@ -14413,10 +15103,11 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
         if (!imported.faenProfile || !imported.saves) throw new Error('文件格式不匹配');
         state = { ...createDefaultState(), ...imported, _savedAt: Date.now() };
         delete state._isCompactMirror;
+        chatRenderLimit = 60;
         ensureV6State();
         normalizeImportedMessageIds(state);
         await idbWriteFullState(state);
-        window.saveState();
+        flushSaveStateNow();
         window.initAllUI();
         window.renderChatMessages();
         showToast('全量记忆已导入并安全存入大容量本地仓 ♡');
@@ -14428,7 +15119,7 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
   };
 
   window.addEventListener('pagehide', () => {
-    try { window.saveState(); } catch {}
+    try { flushSaveStateNow(); window.pingIosPushWorker({ leaving: true }); } catch {}
   });
 
   // 启动时对比 IndexedDB 与 localStorage：如果 localStorage 是瘦身镜像、或 IndexedDB 更新/拍立得底片更全，立即以 IndexedDB 完整仓恢复！
@@ -14441,7 +15132,7 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     const idbMsgCnt = (idbState.saves || []).reduce((n, sv) => n + (sv.messages || []).length, 0);
     const lsPolCnt = (state?.polaroids || []).reduce((n, p) => n + (p.images || []).length, 0);
     const idbPolCnt = (idbState.polaroids || []).reduce((n, p) => n + (p.images || []).length, 0);
-    if (state?._isCompactMirror || idbTs >= lsTs || idbPolCnt > lsPolCnt || idbMsgCnt > lsMsgCnt) {
+    if (state?._isCompactMirror || (idbTs > lsTs && idbMsgCnt >= lsMsgCnt) || idbPolCnt > lsPolCnt || idbMsgCnt > lsMsgCnt) {
       state = { ...createDefaultState(), ...idbState };
       delete state._isCompactMirror;
       ensureV6State();
@@ -14504,14 +15195,18 @@ ${extraInstruction ? '\n' + extraInstruction : ''}`;
     const callMe = d.callMe || m.name || '宝宝';
     const fallback = `${m.name || '宝宝'}，${timeStr} 啦，别忘了「${title}」，乖乖去办哦 ♡`;
     try {
+      const digest = buildNeutralContextDigest(4);
       const raw = await callLightAssistant(
-        `你是「${f.name || '法恩'}」，性格：${f.persona || '温柔偏爱'}。你平时称呼她为：${callMe}。
-现在到了 ${timeStr}，她之前拜托你提醒她的事项是：「${title}」。
-请你完全用你平时跟她发微信的真实口吻、结合这件事的语义，自然温柔地提醒她一句（16~45字，像真人发消息，绝不机械报时，严禁出现任何括号动作描写和<meta>）。`,
-        [{ role: 'user', text: `到点啦，用你的口吻提醒我：${title}` }],
+        `你是「${f.name || '法恩'}」，性格与说话风格：${f.persona || '温柔偏爱'}；${f.style || ''}。
+你平时称呼她参考：${callMe}（可根据语境自然喊她，不必生硬复读）。
+现在到了 ${timeStr}，她托你提醒她的事是：「${title}」。
+【自然提醒要求】：
+1. 像真人伴侣随手发微信喊她一样自然有温度（18~55字），可以根据这件事的语义顺带哄一句或叮嘱一句，绝不像闹钟/客服那样生硬报时（禁止“温馨提醒您/时间到了请务必”）。
+2. 严禁出现任何括号动作旁白、严禁 <meta> 或 |||。`,
+        [{ role: 'user', text: `【近期相处氛围参考】：\n${digest}\n\n现在 ${timeStr} 了，请用你的自然口吻发一句话提醒她：「${title}」` }],
         0.85
       );
-      return stripAllBrackets(raw) || fallback;
+      return cleanMomentOrDiaryOutput(raw) || fallback;
     } catch {
       return fallback;
     }
