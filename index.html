@@ -3361,6 +3361,90 @@ html, body, #app-shell {
   white-space: nowrap;
 }
 
+/* ==================== 2.1.11 微信式选词引用样式 ==================== */
+.chat-quote-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 6px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(255, 245, 249, 0.94);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  box-shadow: 0 2px 10px rgba(200, 120, 150, 0.12);
+}
+.chat-quote-bar-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  cursor: pointer;
+}
+.chat-quote-bar-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+.chat-quote-bar-text {
+  font-size: 11.5px;
+  color: var(--text-sub);
+}
+.chat-quote-bar-close {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-sub);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.bubble-quote-box {
+  margin-bottom: 5px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.22);
+  border-left: 2.5px solid rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  line-height: 1.45;
+  opacity: 0.92;
+  cursor: pointer;
+  word-break: break-word;
+}
+.bubble-quote-box .bq-who {
+  font-weight: 700;
+  margin-right: 4px;
+}
+.quote-seg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 145px;
+  overflow-y: auto;
+}
+.quote-seg-chip {
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.quote-seg-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+
 
 
 </style>
@@ -3570,6 +3654,16 @@ html, body, #app-shell {
         <div id="pending-attach-bar" class="hidden no-scrollbar">
           <span style="font-size:10.5px;color:var(--accent-strong);flex-shrink:0">附带:</span>
           <div id="pending-attach-items" style="display:flex;align-items:center;gap:6px"></div>
+        </div>
+
+        <!-- 微信式引用预览条（支持选词引用） -->
+        <div id="chat-quote-bar" class="chat-quote-bar hidden">
+          <div class="chat-quote-bar-body" onclick="openQuoteWordPicker()">
+            <span class="chat-quote-bar-tag" id="chat-quote-who">回复 法恩</span>
+            <span class="chat-quote-bar-text truncate" id="chat-quote-text"></span>
+          </div>
+          <button type="button" class="mini-pill-btn neutral" style="padding:2px 8px;font-size:10px;flex-shrink:0" onclick="openQuoteWordPicker()">✂️ 选词</button>
+          <button type="button" class="chat-quote-bar-close" onclick="clearPendingQuote()" title="取消引用">×</button>
         </div>
 
         <form class="chat-input-form" onsubmit="handleUserSend(event)">
@@ -9603,6 +9697,24 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 });
   </script>
+  <!-- 💬 选词引用微调弹窗 -->
+  <div id="modal-quote-select" class="modal-backdrop hidden" style="z-index:72" onclick="closeQuoteWordPicker()">
+    <div class="card stack-sm" style="width:92%;max-width:360px" onclick="event.stopPropagation()">
+      <div class="row-between">
+        <strong class="font-serif" style="color:var(--accent-strong);font-size:14px">✂️ 选词引用</strong>
+        <button type="button" onclick="closeQuoteWordPicker()" style="color:var(--text-muted);cursor:pointer;font-size:15px">✕</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-sub);line-height:1.5">
+        点下方分句可一键选用，或直接在输入框里**划选/删改**只保留想引用的那几个词～
+      </div>
+      <div id="quote-seg-chips" class="quote-seg-chips no-scrollbar"></div>
+      <textarea id="quote-word-textarea" rows="3" class="field-textarea" style="font-size:12.5px;line-height:1.6" placeholder="选出你想引用的句子或词语..."></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" onclick="useSelectedRangeInQuoteBox()" class="btn-soft" style="padding:6px 11px;font-size:11px">✂️ 仅保留已划选词</button>
+        <button type="button" onclick="applyQuoteWordPicker()" class="btn-primary" style="padding:6px 15px;font-size:11.5px">✓ 确认引用</button>
+      </div>
+    </div>
+  </div>
   <script>
 /* ==========================================================================
    FY space 2.1.2 全面修复与升级核心逻辑层（零外链 CDN · 100% 兼容旧存档与所有 API）
@@ -10341,10 +10453,16 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (m.role === 'user') {
         el.className = 'chat-item role-user';
         const hasAtt = !!(m.attachments && m.attachments.length);
-        const onlySticker = hasAtt && !m.text && m.attachments.every((a) => a.isSticker);
-        const pureEmoji = !hasAtt && isPureEmojiText(m.text);
+        const hasQuote = !!(m.quote && m.quote.text);
+        const onlySticker = hasAtt && !m.text && !hasQuote && m.attachments.every((a) => a.isSticker);
+        const pureEmoji = !hasAtt && !hasQuote && isPureEmojiText(m.text);
         const nakedCls = (pureEmoji || onlySticker) ? 'emoji-naked-bubble' : '';
-        let content = renderAttachmentsHtml(m.attachments, 'user');
+        let content = '';
+        if (hasQuote) {
+          const qClick = m.quote.msgId ? `onclick="event.stopPropagation();jumpToChatMessageById('${escapeHtml(m.quote.msgId)}')"` : '';
+          content += `<div class="bubble-quote-box" ${qClick} title="点击定位原消息"><span class="bq-who">${escapeHtml(m.quote.who || '法恩')}：</span>${escapeHtml(m.quote.text)}</div>`;
+        }
+        content += renderAttachmentsHtml(m.attachments, 'user');
         if (m.text) {
           content += `<div class="${pureEmoji ? 'emoji-only-msg' : ''}" style="white-space:pre-wrap">${escapeHtml(m.text)}</div>`;
         }
@@ -10364,7 +10482,11 @@ window.addEventListener('DOMContentLoaded', async () => {
       el.className = 'chat-item role-ai';
       const normVers = getNormalizedGroupVersions(m);
       const totalVer = normVers.length;
-      const ver = getBubbleVersionSlice(m);
+      const rawVer = getBubbleVersionSlice(m);
+      const ver = {
+        action: cleanLeakedMetaFromSpeech(rawVer.action || ''),
+        speech: cleanLeakedMetaFromSpeech(rawVer.speech || '')
+      };
       const isEditing = editingBubbleIdx === idx;
       const combinedRaw = [ver.action, ver.speech].filter(Boolean).join('\n');
 
@@ -10516,7 +10638,119 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // ==================== 6. 气泡菜单 + 回溯清理搜索残留 + 右气泡复制 ====================
+  // ==================== 6. 气泡菜单 + 选词引用 + 回溯清理搜索残留 + 右气泡复制 ====================
+  let pendingChatQuote = null; // { who, text, fullText, msgId }
+
+  function renderPendingQuoteBar() {
+    const bar = document.getElementById('chat-quote-bar');
+    const whoEl = document.getElementById('chat-quote-who');
+    const txtEl = document.getElementById('chat-quote-text');
+    if (!bar || !whoEl || !txtEl) return;
+    if (!pendingChatQuote || !pendingChatQuote.text) {
+      bar.classList.add('hidden');
+      txtEl.textContent = '';
+      return;
+    }
+    whoEl.textContent = `回复 ${pendingChatQuote.who || '法恩'}`;
+    txtEl.textContent = pendingChatQuote.text;
+    bar.classList.remove('hidden');
+  }
+
+  window.clearPendingQuote = function () {
+    pendingChatQuote = null;
+    renderPendingQuoteBar();
+  };
+
+  window.ctxQuoteBubble = function () {
+    const selStr = (window.getSelection ? String(window.getSelection().toString() || '') : '').trim();
+    closeBubbleContextMenu();
+    const save = getCurrentSave();
+    const m = save?.messages?.[activeCtxIdx];
+    if (!m) return;
+    const who = m.role === 'ai' ? (state.faenProfile?.name || '法恩') : (state.myProfile?.name || '我');
+    let fullText = '';
+    if (m.role === 'ai') {
+      const v = getBubbleVersionSlice(m);
+      fullText = cleanLeakedMetaFromSpeech([v?.action, v?.speech].filter(Boolean).join('\n')).trim();
+    } else {
+      fullText = String(m.text || '').trim();
+    }
+    if (!fullText) {
+      showToast('这条气泡没有可引用的文字哦～');
+      return;
+    }
+    const chosen = (selStr && fullText.includes(selStr)) ? selStr : fullText;
+    pendingChatQuote = { who, text: chosen, fullText, msgId: m.id || '' };
+    renderPendingQuoteBar();
+    // 若用户提前划选了词直接带入；否则直接焦点到输入框，点「✂️ 选词」即可自由选词/分句
+    document.getElementById('user-input')?.focus();
+    showToast(selStr && fullText.includes(selStr) ? '已引用划选词句，继续输入回复即可 💬' : '已引用本句，点「✂️ 选词」可只选其中几个词 💬');
+  };
+
+  window.openQuoteWordPicker = function () {
+    if (!pendingChatQuote) return;
+    const modal = document.getElementById('modal-quote-select');
+    const chipsBox = document.getElementById('quote-seg-chips');
+    const ta = document.getElementById('quote-word-textarea');
+    if (!modal || !ta) return;
+
+    const full = pendingChatQuote.fullText || pendingChatQuote.text || '';
+    if (chipsBox) {
+      const segs = full
+        .split(/(?<=[。！？!?…~\n])|(?<=；)|(?<=，)/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2);
+      const uniqueSegs = Array.from(new Set(segs)).slice(0, 14);
+      chipsBox.innerHTML = [
+        `<button type="button" class="quote-seg-chip ${pendingChatQuote.text === full ? 'active' : ''}" onclick="pickQuoteSegment(this, ${JSON.stringify(full).replace(/"/g, '&quot;')})">📄 整句</button>`,
+        ...uniqueSegs.map((sg) => `<button type="button" class="quote-seg-chip ${pendingChatQuote.text === sg ? 'active' : ''}" onclick="pickQuoteSegment(this, ${JSON.stringify(sg).replace(/"/g, '&quot;')})">${escapeHtml(sg)}</button>`)
+      ].join('');
+    }
+    ta.value = pendingChatQuote.text || full;
+    modal.classList.remove('hidden');
+    setTimeout(() => ta.focus(), 40);
+  };
+
+  window.pickQuoteSegment = function (btnEl, segText) {
+    const ta = document.getElementById('quote-word-textarea');
+    if (ta) ta.value = segText || '';
+    document.querySelectorAll('#quote-seg-chips .quote-seg-chip').forEach((b) => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+  };
+
+  window.useSelectedRangeInQuoteBox = function () {
+    const ta = document.getElementById('quote-word-textarea');
+    if (!ta) return;
+    const start = ta.selectionStart || 0;
+    const end = ta.selectionEnd || 0;
+    if (end > start) {
+      const picked = ta.value.slice(start, end).trim();
+      if (picked) {
+        ta.value = picked;
+        showToast('已截取你划选的词语 ✂️');
+        return;
+      }
+    }
+    showToast('先在下方框里拖动选中想要的几个字，再点此按钮哦～');
+  };
+
+  window.applyQuoteWordPicker = function () {
+    const ta = document.getElementById('quote-word-textarea');
+    const txt = (ta?.value || '').trim();
+    if (!txt) {
+      showToast('引用内容不能为空哦～');
+      return;
+    }
+    if (pendingChatQuote) pendingChatQuote.text = txt;
+    renderPendingQuoteBar();
+    window.closeQuoteWordPicker();
+    document.getElementById('user-input')?.focus();
+  };
+
+  window.closeQuoteWordPicker = function () {
+    document.getElementById('modal-quote-select')?.classList.add('hidden');
+  };
+
   window.openBubbleContextMenu = function (e, idx, role) {
     if (e && e.preventDefault) e.preventDefault();
     if (editingBubbleIdx !== -1) return;
@@ -10525,6 +10759,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!menu) return;
     if (role === 'ai') {
       menu.innerHTML = `
+        <button type="button" onclick="ctxQuoteBubble()">💬 引用</button>
         <button type="button" onclick="ctxCopyBubble()">📋 复制</button>
         <button type="button" onclick="ctxCollectPolaroid()">📷 收藏</button>
         <button type="button" onclick="ctxEditAiBubble()">✏️ 改写</button>
@@ -10532,8 +10767,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       `;
     } else {
       menu.innerHTML = `
-        <button type="button" onclick="ctxCopyBubble()" style="padding:6px 13px">📋 复制</button>
-        <button type="button" onclick="ctxRecallUserBubble()" style="color:var(--accent-strong);padding:6px 13px">↩️ 撤回</button>
+        <button type="button" onclick="ctxQuoteBubble()" style="padding:6px 12px">💬 引用</button>
+        <button type="button" onclick="ctxCopyBubble()" style="padding:6px 12px">📋 复制</button>
+        <button type="button" onclick="ctxRecallUserBubble()" style="color:var(--accent-strong);padding:6px 12px">↩️ 撤回</button>
       `;
     }
     const shell = document.getElementById('app-shell');
@@ -14386,6 +14622,17 @@ ${promises ? '- 不可违背的承诺与底线：' + promises : ''}
 ${fw}
 ${vibeBlock}`;
 
+    const lenMode = state.chatLength || 'medium';
+    const strictLenRule = lenMode === 'short'
+      ? `【最高优先级 · 短对话字数铁律（当前已选「短对话」模式，严禁写长！）】：
+- 像真实微信秒回一样简短干脆！整轮回复总字数严格控制在 **20~70 字以内**（包含动作），绝不长篇大论、绝不堆砌一大段心理/环境描写！
+- 微动作尽量简短（不超过 15 字）或直接纯台词；${allowSplit ? '拆成 1~2 条短微信气泡（用 ||| 隔开，每条 10~30 字）即可，不要硬凑 3 条长气泡。' : '1~2 句短话即可。'}`
+      : lenMode === 'medium'
+        ? `【回复长度控制（当前为「中等长度」模式）】：
+- 自然舒展的日常聊天节奏，整轮总字数约 **80~160 字**（2~4 句），有温度有细节但不啰嗦。${allowSplit ? '用 ||| 拆成 2~3 条自然微信气泡依次发出。' : ''}`
+        : `【回复长度控制（当前为「长文本」模式）】：
+- 细腻沉浸的剧情与情绪拉扯，整轮总字数约 **180~380 字**，可充分描写动作、眼神、氛围与对话层次。${allowSplit ? '用 ||| 拆成 2~4 条有节奏的气泡依次发出。' : ''}`;
+
     return `${priorityHeader}\n\n${base}\n\n【实时时钟同步】：\n${getRealtimeClockContext()}
 【共创全维档案与纪念补充】：
 - 声音基调：${state.api.voiceTone || '低沉温柔'}
@@ -14395,28 +14642,69 @@ ${relMem ? '\n【智能唤醒关联回忆】：\n' + relMem : ''}
 ${(pinnedNicks || pinnedObs || pinnedHabits) ? `\n【相处中记下的默契（关于${me}）】：\n${pinnedNicks ? '- 专属爱称：' + pinnedNicks + '\n' : ''}${pinnedObs ? '- 对她的观察：' + pinnedObs + '\n' : ''}${pinnedHabits ? '- 专属微习惯：' + pinnedHabits : ''}` : ''}
 
 【心声 thought 活人呼吸感铁律】：
-- <meta> 中的 "thought" 是她双击你气泡时偷听到的【你此刻脑海里的真实内心活动】，写成 32~75 字第一人称即时心理独白（带停顿、潜台词与克制拉扯），严禁干瘪短句。
+- 末尾的 <meta>{"mood":"...","bpm":104,"thought":"..."}</meta> **必须完整包裹在 <meta> 和 </meta> 标签内**（绝对禁止漏写标签直接裸输出 JSON！）。
+- "thought" 是她双击你气泡时偷听到的【你此刻脑海里的真实内心活动】，写成 30~65 字第一人称即时心理独白（带停顿与潜台词），只写在 <meta> 里，绝不混进正文。
 
 【聊天里直接画画能力】：
 - 如果${me}明确要求你画一幅画/画张图，在回复里温柔答应，并在 <meta> JSON 中附带 "drawPrompt":"严格结合你外貌特征(${d.look || ''})与画面的详细描述"（未让你画图时不要加此字段）。
-${allowSplit ? `\n【微信拆句连发硬要求（已开启，必须严格执行）】：
-- 像真实发微信一样把这一轮回复拆成 **2~3 条气泡**依次发出，每条气泡之间**必须**用 \`|||\` 隔开（例如：第一条 ||| 第二条 ||| 第三条），不要全塞在一条大气泡里！` : ''}
+
+${strictLenRule}
 ${extraInstruction ? '\n' + extraInstruction : ''}`;
   };
 
-  // ==================== 18B. 微信式拆句连发增强解析（兼容 ||| / ｜｜｜，模型漏写时自动智能按段拆句） ====================
+  // ==================== 18B. 心声/心动 JSON 防泄漏清洗 + 微信式拆句连发增强解析 ====================
+  function cleanLeakedMetaFromSpeech(str) {
+    return String(str || '')
+      .replace(/```(?:json|meta)?\s*[\r\n]*\{[\s\S]*?(?:"mood"|"bpm"|"thought")[\s\S]*?\}[\r\n]*```/gi, '')
+      .replace(/<meta>[\s\S]*?(?:<\/meta>|$)/gi, '')
+      .replace(/\{[^{}]*(?:"mood"\s*:|"bpm"\s*:|"thought"\s*:)[\s\S]*?\}\s*$/gi, '')
+      .replace(/\{[^{}]*"mood"\s*:[^{}]*"thought"\s*:[\s\S]*?\}/gi, '')
+      .trim();
+  }
+
+  function extractMetaFromRaw(rawText) {
+    let text = String(rawText || '');
+    let meta = { mood: 'gentle', bpm: 104, thought: '能这样一直陪着你，真好。' };
+    const absorbJson = (jsonStr) => {
+      try {
+        const parsed = JSON.parse(String(jsonStr || '').trim());
+        if (parsed && typeof parsed === 'object') {
+          meta = { ...meta, ...parsed };
+          return true;
+        }
+      } catch {}
+      return false;
+    };
+
+    // 1. 标准 <meta>...</meta>
+    const mTag = text.match(/<meta>([\s\S]*?)<\/meta>/i);
+    if (mTag) {
+      absorbJson(mTag[1]);
+      text = text.replace(mTag[0], '').trim();
+    }
+    // 2. 带 ```json ... ``` 包裹的 meta JSON
+    const mFence = text.match(/```(?:json|meta)?\s*[\r\n]*(\{[\s\S]*?(?:"mood"|"bpm"|"thought")[\s\S]*?\})[\r\n]*```/i);
+    if (mFence) {
+      absorbJson(mFence[1]);
+      text = text.replace(mFence[0], '').trim();
+    }
+    // 3. 模型漏写 <meta> 标签，直接裸吐 {"mood":...,"bpm":...,"thought":...}
+    const mBare = text.match(/(\{[^{}]*(?:"mood"\s*:|"bpm"\s*:|"thought"\s*:)[\s\S]*?\})\s*$/i)
+      || text.match(/(\{[^{}]*"mood"\s*:[^{}]*"thought"\s*:[\s\S]*?\})/i);
+    if (mBare) {
+      absorbJson(mBare[1]);
+      text = text.replace(mBare[0], '').trim();
+    }
+    // 4. 未闭合的 <meta> 尾部残留
+    text = text.replace(/<meta>[\s\S]*$/i, '').trim();
+    return { text, meta };
+  }
+
   const _origParseAiOutput = window.parseAiOutput;
   window.parseAiOutput = function (raw, allowSplit = state.api.splitBubbles) {
-    let text = String(raw || '');
-    let meta = { mood: 'gentle', bpm: 104, thought: '能这样一直陪着你，真好。' };
-    const match = text.match(/<meta>([\s\S]*?)<\/meta>/i);
-    if (match) {
-      text = text.replace(match[0], '').trim();
-      try {
-        const parsed = JSON.parse(match[1].trim());
-        meta = { ...meta, ...parsed };
-      } catch {}
-    }
+    const extracted = extractMetaFromRaw(raw);
+    const text = extracted.text;
+    const meta = extracted.meta;
 
     const fc = state.formatConfig || {};
     const normalized = text.replace(/｜{2,3}|\|{2,3}/g, '|||');
@@ -14802,13 +15090,83 @@ ${recentDigest}
     }
   };
 
-  const _origHandleUserSend = window.handleUserSend;
+  window.getHistoryForLLM = function (maxTurns, sliceEndIdx = null) {
+    const save = getCurrentSave();
+    const list = sliceEndIdx === null ? save.messages : save.messages.slice(0, sliceEndIdx);
+    return list
+      .filter((m) => m.role === 'user' || m.role === 'ai')
+      .slice(-(maxTurns * 2))
+      .map((m) => {
+        if (m.role === 'user') {
+          const qPrefix = m.quote && m.quote.text
+            ? `【引用${m.quote.who || '法恩'}的话：「${m.quote.text}」】\n`
+            : '';
+          return { role: 'user', text: qPrefix + (m.text || ''), attachments: m.attachments };
+        }
+        const v = getBubbleVersionSlice(m);
+        const act = cleanLeakedMetaFromSpeech(v.action || '');
+        const sp = cleanLeakedMetaFromSpeech(v.speech || '');
+        return { role: 'ai', text: `${act ? act + '\n' : ''}${sp}` };
+      });
+  };
+
   window.handleUserSend = async function (e) {
-    await _origHandleUserSend(e);
+    if (e && e.preventDefault) e.preventDefault();
+    if (typeof closeInputDrawers === 'function') closeInputDrawers();
     const inp = document.getElementById('user-input');
-    if (inp) window.autoGrowTextarea(inp, 96);
+    const text = (inp?.value || '').trim();
+    const hasPendingAtt = Array.isArray(window.pendingAttachments) && window.pendingAttachments.length > 0;
+    const localAtt = typeof pendingAttachments !== 'undefined' && Array.isArray(pendingAttachments) ? pendingAttachments : [];
+    if (!text && !localAtt.length && !hasPendingAtt) return;
+
+    const activeQuote = pendingChatQuote && pendingChatQuote.text
+      ? { who: pendingChatQuote.who, text: pendingChatQuote.text, msgId: pendingChatQuote.msgId || '' }
+      : null;
+
+    const save = getCurrentSave();
+    save.messages.push({
+      id: 'u-' + Date.now(),
+      role: 'user',
+      time: nowTimeStr(),
+      timestamp: Date.now(),
+      text,
+      quote: activeQuote,
+      attachments: [...localAtt]
+    });
+    if (inp) {
+      inp.value = '';
+      window.autoGrowTextarea(inp, 96);
+    }
+    if (typeof pendingAttachments !== 'undefined' && Array.isArray(pendingAttachments)) {
+      pendingAttachments.length = 0;
+    }
+    if (typeof renderPendingAttachments === 'function') renderPendingAttachments();
+    window.clearPendingQuote();
+
     ensureV6State();
+    state.proactive.lastUserTime = Date.now();
+    state.proactive.turnsSinceMem = (state.proactive.turnsSinceMem || 0) + 1;
+    state.proactive.turnsSinceMoment = (state.proactive.turnsSinceMoment || 0) + 1;
+    saveState();
+    window.renderChatMessages();
+    if (typeof detectMoodByText === 'function') detectMoodByText(text);
     if (typeof window.pingIosPushWorker === 'function') window.pingIosPushWorker();
+
+    const quoteExtra = activeQuote
+      ? `【对方刚刚特别引用了这句话来回复你】：${activeQuote.who}：「${activeQuote.text}」。请自然接住她引用的这几个字/这句话来回应。`
+      : '';
+    await window.requestAiReply(text, quoteExtra);
+
+    if (state.proactive.autoMemTurns > 0 && state.proactive.turnsSinceMem >= state.proactive.autoMemTurns) {
+      state.proactive.turnsSinceMem = 0;
+      saveState();
+      if (typeof autoSummarizeMemoryEvent === 'function') autoSummarizeMemoryEvent(true);
+    }
+    if (state.proactive.momentTurns > 0 && state.proactive.turnsSinceMoment >= state.proactive.momentTurns) {
+      state.proactive.turnsSinceMoment = 0;
+      saveState();
+      if (typeof window.triggerFaenMoment === 'function') window.triggerFaenMoment(true);
+    }
     const capTurns = Number(state.proactive.autoCaptureTurns || 0);
     if (state.aiCapture.mode !== 'manual' && capTurns > 0) {
       state.proactive.turnsSinceCapture = (state.proactive.turnsSinceCapture || 0) + 1;
